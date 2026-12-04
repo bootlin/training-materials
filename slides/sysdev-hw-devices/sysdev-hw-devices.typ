@@ -511,11 +511,6 @@ Example C code that uses the usual file API to write data to a serial port
   - LED: `/sys/class/leds`, see
     #link("https://docs.kernel.org/leds/leds-class.html")[documentation]
 
-  - PWM: `/sys/class/pwm`, see
-    #link(
-      "https://docs.kernel.org/driver-api/pwm.html#using-pwms-with-the-sysfs-interface",
-    )[documentation]
-
   - IIO: `/sys/bus/iio`, see
     #link("https://docs.kernel.org/driver-api/iio/index.html")[documentation]
 
