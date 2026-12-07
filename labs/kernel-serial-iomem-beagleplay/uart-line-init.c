@@ -1,8 +1,8 @@
 /* Configure the baud rate to 115200 */
 clk = devm_clk_get(&pdev->dev, NULL);
 if (IS_ERR(clk)) {
-        ret = PTR_ERR(clk);
-        goto disable_runtime_pm;
+	ret = PTR_ERR(clk);
+	goto disable_runtime_pm;
 }
 
 uartclk = clk_get_rate(clk);

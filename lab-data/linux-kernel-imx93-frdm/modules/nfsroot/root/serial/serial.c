@@ -17,12 +17,12 @@ static void serial_remove(struct platform_device *pdev)
 }
 
 static struct platform_driver serial_driver = {
-        .driver = {
-                .name = "serial",
-                .owner = THIS_MODULE,
-        },
-        .probe = serial_probe,
-        .remove = serial_remove,
+	.driver = {
+		.name = "serial",
+		.owner = THIS_MODULE,
+	},
+	.probe = serial_probe,
+	.remove = serial_remove,
 };
 module_platform_driver(serial_driver);
 

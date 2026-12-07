@@ -14,16 +14,16 @@ static int serial_probe(struct platform_device *pdev)
 static int serial_remove(struct platform_device *pdev)
 {
 	pr_info("Called %s\n", __func__);
-        return 0;
+	return 0;
 }
 
 static struct platform_driver serial_driver = {
-        .driver = {
-                .name = "serial",
-                .owner = THIS_MODULE,
-        },
-        .probe = serial_probe,
-        .remove = serial_remove,
+	.driver = {
+		.name = "serial",
+		.owner = THIS_MODULE,
+	},
+	.probe = serial_probe,
+	.remove = serial_remove,
 };
 module_platform_driver(serial_driver);
 
