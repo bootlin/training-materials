@@ -444,8 +444,7 @@ manpage.
   process
 
 - Control groups allow to:
-  - Limit resources allocated to a group: CPU time, CPU set, memory,
-    number of file descriptors…
+  - Limit resources allocated to a group: CPU time, CPU set, memory…
   - Prioritize one group over another one
   - Measure resource usage, without enforcing any particular limit
 
