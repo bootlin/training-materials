@@ -428,25 +428,16 @@ Alternatives exist:
 === RCU API
 
 - Conditions where RCU is useful:
-
   - Frequent reads but infrequent writes
-
   - Focus on getting consistent data rather than getting the latest data
-
 - Kind of enforces ownership by enforcing space/time synchronization
-
 - RCU API (#kfile("Documentation/RCU/whatisRCU.rst")):
-
   - #kfunc("rcu_read_lock") and #kfunc("rcu_read_unlock"):
     reclaim/release read access
-
   - #kfunc("synchronize_rcu"), #kfunc("call_rcu") or
     #kfunc("kfree_rcu"): wait for pre-existing readers
-
   - #kfunc("rcu_assign_pointer"): update RCU-protected pointer
-
   - #kfunc("rcu_dereference"): load RCU-protected pointer
-
 - RCU mentorship session by Paul E. McKenney:
   #link("https://youtu.be/K-4TI5gFsig")
 
