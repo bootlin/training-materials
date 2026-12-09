@@ -239,55 +239,49 @@ Alternatives exist:
   building block. \
   We'll cover one: *Read Copy Update* (RCU).
 
-=== Atomic variables 1/2
+=== Atomic integers
 
-```c #include <linux/atomic.h> ```
+#grid(
+  columns: (3fr, 2fr),
+  [
+    - Useful when the shared resource is an integer value
 
-- Useful when the shared resource is an integer value
+    - Even an instruction like `n++` is not guaranteed to be atomic on all
+      processors!
 
-- Even an instruction like `n++` is not guaranteed to be atomic on all
-  processors!
+    - Ideal for _Read-Modify-Write_ (RMW) operations
 
-- Ideal for RMW (Read-Modify-Write) operations
+    - #ksym("atomic_t"): signed 32-bit integer
+    - #ksym("atomic64_t"): signed 64-bit integer
+    - #ksym("atomic_long_t"): `atomic64_t` on 64-bit kernels, `atomic_t` otherwise
+  ],
+  [
+    ```c
+    #include <linux/atomic.h>
 
-- Main atomic operations on #ksym("atomic_t") (signed integer, at
-  least 24 bits):
+    // Set or read the counter:
+    void atomic_set(atomic_t *v, int i);
+    int atomic_read(atomic_t *v);
 
-  - Set or read the counter:
+    // Operations without return value:
+    void atomic_inc(atomic_t *v);
+    void atomic_dec(atomic_t *v);
+    void atomic_add(int i, atomic_t *v);
+    void atomic_sub(int i, atomic_t *v);
 
-    - ```c void atomic_set(atomic_t *v, int i); ```
+    // Similar functions testing the result:
+    int atomic_inc_and_test(...);
+    int atomic_dec_and_test(...);
+    int atomic_sub_and_test(...);
 
-    - ```c int atomic_read(atomic_t *v); ```
-
-  - Operations without return value:
-
-    - ```c void atomic_inc(atomic_t *v); ```
-
-    - ```c void atomic_dec(atomic_t *v); ```
-
-    - ```c void atomic_add(int i, atomic_t *v); ```
-
-    - ```c void atomic_sub(int i, atomic_t *v); ```
-
-=== Atomic variables 2/2
-
-- Similar functions testing the result:
-
-  - ```c int atomic_inc_and_test(...); ```
-
-  - ```c int atomic_dec_and_test(...); ```
-
-  - ```c int atomic_sub_and_test(...); ```
-
-- Functions returning the new value:
-
-  - ```c int atomic_inc_return(...); ```
-
-  - ```c int atomic_dec_return(...); ```
-
-  - ```c int atomic_add_return(...); ```
-
-  - ```c int atomic_sub_return(...); ```
+    // Functions returning the new value:
+    int atomic_inc_return(...);
+    int atomic_dec_return(...);
+    int atomic_add_return(...);
+    int atomic_sub_return(...);
+    ```
+  ],
+)
 
 === Atomic bit operations
 
