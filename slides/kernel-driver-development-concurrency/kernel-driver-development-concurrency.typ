@@ -285,33 +285,32 @@ Alternatives exist:
 
 === Atomic bit operations
 
-- Supply very fast, atomic operations
+#grid(
+  columns: (3fr, 2fr),
+  [
+    - Supply bit-wise atomic operations
+    - Works with `unsigned long *` types
+    - Ideal for bitmaps
+  ],
+  [
+    ```c
+    #include <linux/bitops.h>
 
-- On most platforms, apply to an `unsigned long *` type.
+    // Set, clear, toggle a given bit:
+    void set_bit(int nr, unsigned long *addr);
+    void clear_bit(int nr, unsigned long *addr);
+    void change_bit(int nr, unsigned long *addr);
 
-- Apply to a `void *` type on a few others.
+    // Test bit value:
+    int test_bit(int nr, unsigned long *addr);
 
-- Ideal for bitmaps
-
-- Set, clear, toggle a given bit:
-
-  - ```c void set_bit(int nr, unsigned long *addr); ```
-
-  - ```c void clear_bit(int nr, unsigned long *addr); ```
-
-  - ```c void change_bit(int nr, unsigned long *addr); ```
-
-- Test bit value:
-
-  - ```c int test_bit(int nr, unsigned long *addr); ```
-
-- Test and modify (return the previous value):
-
-  - ```c int test_and_set_bit(...); ```
-
-  - ```c int test_and_clear_bit(...); ```
-
-  - ```c int test_and_change_bit(...); ```
+    // Test and modify (return the previous value):
+    int test_and_set_bit(...);
+    int test_and_clear_bit(...);
+    int test_and_change_bit(...);
+    ```
+  ],
+)
 
 === RCU principle
 
