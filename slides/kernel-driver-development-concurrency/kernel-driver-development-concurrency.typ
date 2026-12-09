@@ -228,17 +228,95 @@ They can lock up your system. Make sure they never happen!
 
 === Alternatives to locking
 
-As we have just seen, locking can have a strong negative impact on system performance. In some situations, you
-could do without it.
+Locking is not adapted to all workloads for performance reasons.
 
-- By using lock-free algorithms like #emph[Read Copy Update] (RCU).
+Alternatives exist:
 
-  - RCU API available in the kernel
+- The kernel has an *atomic operations* implemented on all architectures.
 
-  - See #link("https://en.wikipedia.org/wiki/Read-copy-update") for a
-    coverage of how it works.
+- Some lock-free algorithms also exist; most rely on atomic operations as
+  building block. \
+  We'll cover one: *Read Copy Update* (RCU).
 
-- When relevant, use atomic operations.
+=== Atomic variables 1/2
+
+```c #include <linux/atomic.h> ```
+
+- Useful when the shared resource is an integer value
+
+- Even an instruction like `n++` is not guaranteed to be atomic on all
+  processors!
+
+- Ideal for RMW (Read-Modify-Write) operations
+
+- Main atomic operations on #ksym("atomic_t") (signed integer, at
+  least 24 bits):
+
+  - Set or read the counter:
+
+    - ```c void atomic_set(atomic_t *v, int i); ```
+
+    - ```c int atomic_read(atomic_t *v); ```
+
+  - Operations without return value:
+
+    - ```c void atomic_inc(atomic_t *v); ```
+
+    - ```c void atomic_dec(atomic_t *v); ```
+
+    - ```c void atomic_add(int i, atomic_t *v); ```
+
+    - ```c void atomic_sub(int i, atomic_t *v); ```
+
+=== Atomic variables 2/2
+
+- Similar functions testing the result:
+
+  - ```c int atomic_inc_and_test(...); ```
+
+  - ```c int atomic_dec_and_test(...); ```
+
+  - ```c int atomic_sub_and_test(...); ```
+
+- Functions returning the new value:
+
+  - ```c int atomic_inc_return(...); ```
+
+  - ```c int atomic_dec_return(...); ```
+
+  - ```c int atomic_add_return(...); ```
+
+  - ```c int atomic_sub_return(...); ```
+
+=== Atomic bit operations
+
+- Supply very fast, atomic operations
+
+- On most platforms, apply to an `unsigned long *` type.
+
+- Apply to a `void *` type on a few others.
+
+- Ideal for bitmaps
+
+- Set, clear, toggle a given bit:
+
+  - ```c void set_bit(int nr, unsigned long *addr); ```
+
+  - ```c void clear_bit(int nr, unsigned long *addr); ```
+
+  - ```c void change_bit(int nr, unsigned long *addr); ```
+
+- Test bit value:
+
+  - ```c int test_bit(int nr, unsigned long *addr); ```
+
+- Test and modify (return the previous value):
+
+  - ```c int test_and_set_bit(...); ```
+
+  - ```c int test_and_clear_bit(...); ```
+
+  - ```c int test_and_change_bit(...); ```
 
 === RCU API
 
@@ -325,86 +403,6 @@ unsafe_set(int new_a, int new_b)
           kfree(oldconf);
   };
   ```]
-
-=== Atomic variables 1/2
-
-```c #include <linux/atomic.h> ```
-
-- Useful when the shared resource is an integer value
-
-- Even an instruction like `n++` is not guaranteed to be atomic on all
-  processors!
-
-- Ideal for RMW (Read-Modify-Write) operations
-
-- Main atomic operations on #ksym("atomic_t") (signed integer, at
-  least 24 bits):
-
-  - Set or read the counter:
-
-    - ```c void atomic_set(atomic_t *v, int i); ```
-
-    - ```c int atomic_read(atomic_t *v); ```
-
-  - Operations without return value:
-
-    - ```c void atomic_inc(atomic_t *v); ```
-
-    - ```c void atomic_dec(atomic_t *v); ```
-
-    - ```c void atomic_add(int i, atomic_t *v); ```
-
-    - ```c void atomic_sub(int i, atomic_t *v); ```
-
-=== Atomic variables 2/2
-
-- Similar functions testing the result:
-
-  - ```c int atomic_inc_and_test(...); ```
-
-  - ```c int atomic_dec_and_test(...); ```
-
-  - ```c int atomic_sub_and_test(...); ```
-
-- Functions returning the new value:
-
-  - ```c int atomic_inc_return(...); ```
-
-  - ```c int atomic_dec_return(...); ```
-
-  - ```c int atomic_add_return(...); ```
-
-  - ```c int atomic_sub_return(...); ```
-
-=== Atomic bit operations
-
-- Supply very fast, atomic operations
-
-- On most platforms, apply to an `unsigned long *` type.
-
-- Apply to a `void *` type on a few others.
-
-- Ideal for bitmaps
-
-- Set, clear, toggle a given bit:
-
-  - ```c void set_bit(int nr, unsigned long *addr); ```
-
-  - ```c void clear_bit(int nr, unsigned long *addr); ```
-
-  - ```c void change_bit(int nr, unsigned long *addr); ```
-
-- Test bit value:
-
-  - ```c int test_bit(int nr, unsigned long *addr); ```
-
-- Test and modify (return the previous value):
-
-  - ```c int test_and_set_bit(...); ```
-
-  - ```c int test_and_clear_bit(...); ```
-
-  - ```c int test_and_change_bit(...); ```
 
 === Kernel locking: summary and references
 
