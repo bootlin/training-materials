@@ -63,7 +63,7 @@
 
 - On TrustZone platforms, started by TF-A, running at NS-EL2
 
-- In ARM terms, this is *BL32*
+- In ARM terms, this is *BL33*
 
 - Runs from *external* DRAM
 
