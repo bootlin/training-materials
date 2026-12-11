@@ -1,4 +1,5 @@
 #import "@local/bootlin:0.1.0": *
+#import "@preview/cetz:0.5.2"
 
 #import "/typst/local/common.typ": *
 
@@ -228,40 +229,215 @@ They can lock up your system. Make sure they never happen!
 
 === Alternatives to locking
 
-As we have just seen, locking can have a strong negative impact on system performance. In some situations, you
-could do without it.
+Locking is not adapted to all workloads for performance reasons.
 
-- By using lock-free algorithms like #emph[Read Copy Update] (RCU).
+Alternatives exist:
 
-  - RCU API available in the kernel
+- The kernel has an *atomic operations* implemented on all architectures.
 
-  - See #link("https://en.wikipedia.org/wiki/Read-copy-update") for a
-    coverage of how it works.
+- Some lock-free algorithms also exist; most rely on atomic operations as
+  building block. \
+  We'll cover one: *Read Copy Update* (RCU).
 
-- When relevant, use atomic operations.
+=== Atomic integers
+
+#grid(
+  columns: (3fr, 2fr),
+  [
+    - Useful when the shared resource is an integer value
+
+    - Even an instruction like `n++` is not guaranteed to be atomic on all
+      processors!
+
+    - Ideal for _Read-Modify-Write_ (RMW) operations
+
+    - #ksym("atomic_t"): signed 32-bit integer
+    - #ksym("atomic64_t"): signed 64-bit integer
+    - #ksym("atomic_long_t"): `atomic64_t` on 64-bit kernels, `atomic_t` otherwise
+  ],
+  [
+    ```c
+    #include <linux/atomic.h>
+
+    // Set or read the counter:
+    void atomic_set(atomic_t *v, int i);
+    int atomic_read(atomic_t *v);
+
+    // Operations without return value:
+    void atomic_inc(atomic_t *v);
+    void atomic_dec(atomic_t *v);
+    void atomic_add(int i, atomic_t *v);
+    void atomic_sub(int i, atomic_t *v);
+
+    // Similar functions testing the result:
+    int atomic_inc_and_test(...);
+    int atomic_dec_and_test(...);
+    int atomic_sub_and_test(...);
+
+    // Functions returning the new value:
+    int atomic_inc_return(...);
+    int atomic_dec_return(...);
+    int atomic_add_return(...);
+    int atomic_sub_return(...);
+    ```
+  ],
+)
+
+=== Atomic bit operations
+
+#grid(
+  columns: (3fr, 2fr),
+  [
+    - Supply bit-wise atomic operations
+    - Works with `unsigned long *` types
+    - Ideal for bitmaps
+  ],
+  [
+    ```c
+    #include <linux/bitops.h>
+
+    // Set, clear, toggle a given bit:
+    void set_bit(int nr, unsigned long *addr);
+    void clear_bit(int nr, unsigned long *addr);
+    void change_bit(int nr, unsigned long *addr);
+
+    // Test bit value:
+    int test_bit(int nr, unsigned long *addr);
+
+    // Test and modify (return the previous value):
+    int test_and_set_bit(...);
+    int test_and_clear_bit(...);
+    int test_and_change_bit(...);
+    ```
+  ],
+)
+
+=== RCU principle
+
+#let rcu-update-diagram = cetz.canvas(length: 1.1cm, {
+  import cetz.draw: *
+
+  let dashed(paint) = (paint: paint, thickness: 1pt, dash: "dashed")
+  let styles = (
+    old: (fill: diag-fill-brown, stroke: 1pt + diag-stroke-brown),
+    new: (fill: diag-fill-green, stroke: 1pt + diag-stroke-green),
+    private: (fill: diag-fill-green, stroke: dashed(diag-stroke-green)),
+    freed: (fill: none, stroke: dashed(diag-stroke-red)),
+  )
+  // Horizontal center and content of the old and new boxes
+  let box-x = (old: 1.3, new: 4.2)
+  let box-body = (old: [*old* \ `a = 1`], new: [*new* \ `a = 2`])
+
+  let arrow(from, to, paint) = line(
+    from,
+    to,
+    stroke: 1pt + paint,
+    mark: (end: "triangle", fill: paint),
+  )
+
+  let data(name, style) = {
+    rect(
+      (box-x.at(name) - 1.1, 1.6),
+      (rel: (2.2, 1.2)),
+      name: name,
+      radius: 0.1,
+      ..styles.at(style),
+    )
+    content(name, align(center, text(size: 13pt, box-body.at(name))))
+  }
+
+  let frames = (
+    (
+      title: [Read],
+      code: "rcu_read_lock();\np = rcu_dereference(ptr);\ndo_something(p);\nrcu_read_unlock();",
+      ptr: "old",
+      old: "old",
+      new: none,
+      readers: (R1: "old"),
+    ),
+    (
+      title: [Copy (and modify)],
+      code: "new = kmalloc(...);\n*new = *old;\nnew->a = 2;",
+      ptr: "old",
+      old: "old",
+      new: "private",
+      readers: (R1: "old"),
+    ),
+    (
+      title: [Update],
+      code: "rcu_assign_pointer(ptr, new);",
+      ptr: "new",
+      old: "old",
+      new: "new",
+      readers: (R1: "old", R2: "new"),
+    ),
+    (
+      title: [Free],
+      code: "synchronize_rcu();\nkfree(old);",
+      ptr: "new",
+      old: "freed",
+      new: "new",
+      readers: (R2: "new"),
+    ),
+  )
+
+  for (i, f) in frames.enumerate() {
+    let x = i * 6
+
+    if i > 0 {
+      line((x - 0.25, -2.4), (x - 0.25, 5.4), stroke: (
+        paint: diag-stroke-grey,
+        thickness: 0.6pt,
+        dash: "dashed",
+      ))
+    }
+
+    group({
+      set-origin((x, 0))
+
+      content((2.75, 5), anchor: "base", text(size: 15pt, strong(f.title)))
+      content((0, -0.3), anchor: "north-west", text(size: 12pt, raw(f.code)))
+
+      rect((2.25, 3.6), (rel: (1, 0.6)), name: "ptr", radius: 0.08, fill: white)
+      content("ptr", text(size: 13pt, raw("ptr")))
+
+      for name in ("old", "new") {
+        if f.at(name) != none { data(name, f.at(name)) }
+      }
+
+      let ptr-paint = if f.ptr == "new" { diag-stroke-green } else { black }
+      arrow("ptr", f.ptr, ptr-paint)
+
+      for (name, target) in f.readers {
+        circle(
+          (box-x.at(target), 0.5),
+          radius: 0.32,
+          name: name,
+          fill: diag-fill-blue,
+          stroke: 1pt + diag-stroke-blue,
+        )
+        content(name, text(size: 10pt, name))
+        arrow(name, target, diag-stroke-blue)
+      }
+    })
+  }
+})
+
+#align(center + horizon, rcu-update-diagram)
 
 === RCU API
 
 - Conditions where RCU is useful:
-
   - Frequent reads but infrequent writes
-
   - Focus on getting consistent data rather than getting the latest data
-
 - Kind of enforces ownership by enforcing space/time synchronization
-
 - RCU API (#kfile("Documentation/RCU/whatisRCU.rst")):
-
   - #kfunc("rcu_read_lock") and #kfunc("rcu_read_unlock"):
     reclaim/release read access
-
   - #kfunc("synchronize_rcu"), #kfunc("call_rcu") or
     #kfunc("kfree_rcu"): wait for pre-existing readers
-
   - #kfunc("rcu_assign_pointer"): update RCU-protected pointer
-
   - #kfunc("rcu_dereference"): load RCU-protected pointer
-
 - RCU mentorship session by Paul E. McKenney:
   #link("https://youtu.be/K-4TI5gFsig")
 
@@ -325,86 +501,6 @@ unsafe_set(int new_a, int new_b)
           kfree(oldconf);
   };
   ```]
-
-=== Atomic variables 1/2
-
-```c #include <linux/atomic.h> ```
-
-- Useful when the shared resource is an integer value
-
-- Even an instruction like `n++` is not guaranteed to be atomic on all
-  processors!
-
-- Ideal for RMW (Read-Modify-Write) operations
-
-- Main atomic operations on #ksym("atomic_t") (signed integer, at
-  least 24 bits):
-
-  - Set or read the counter:
-
-    - ```c void atomic_set(atomic_t *v, int i); ```
-
-    - ```c int atomic_read(atomic_t *v); ```
-
-  - Operations without return value:
-
-    - ```c void atomic_inc(atomic_t *v); ```
-
-    - ```c void atomic_dec(atomic_t *v); ```
-
-    - ```c void atomic_add(int i, atomic_t *v); ```
-
-    - ```c void atomic_sub(int i, atomic_t *v); ```
-
-=== Atomic variables 2/2
-
-- Similar functions testing the result:
-
-  - ```c int atomic_inc_and_test(...); ```
-
-  - ```c int atomic_dec_and_test(...); ```
-
-  - ```c int atomic_sub_and_test(...); ```
-
-- Functions returning the new value:
-
-  - ```c int atomic_inc_return(...); ```
-
-  - ```c int atomic_dec_return(...); ```
-
-  - ```c int atomic_add_return(...); ```
-
-  - ```c int atomic_sub_return(...); ```
-
-=== Atomic bit operations
-
-- Supply very fast, atomic operations
-
-- On most platforms, apply to an `unsigned long *` type.
-
-- Apply to a `void *` type on a few others.
-
-- Ideal for bitmaps
-
-- Set, clear, toggle a given bit:
-
-  - ```c void set_bit(int nr, unsigned long *addr); ```
-
-  - ```c void clear_bit(int nr, unsigned long *addr); ```
-
-  - ```c void change_bit(int nr, unsigned long *addr); ```
-
-- Test bit value:
-
-  - ```c int test_bit(int nr, unsigned long *addr); ```
-
-- Test and modify (return the previous value):
-
-  - ```c int test_and_set_bit(...); ```
-
-  - ```c int test_and_clear_bit(...); ```
-
-  - ```c int test_and_change_bit(...); ```
 
 === Kernel locking: summary and references
 
