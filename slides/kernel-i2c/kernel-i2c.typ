@@ -231,7 +231,8 @@ From
     `->probe_new()`.
 
 - The `->remove()` function is responsible for unregistering the device
-  from the kernel framework and shut it down. It receives as argument:
+  from the kernel framework and shut it down. It receives as argument
+  the #kstruct("i2c_client") device.
 
 === Probe example
 
