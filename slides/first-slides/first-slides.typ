@@ -7,11 +7,15 @@
 #titleframe()
 #let sessionurl = if "session_url" in sys.inputs {
   sys.inputs.session_url.trim("/", at: end)
-} else { none }
+} else {
+  none
+}
 
 #let trainer = if "trainer" in sys.inputs {
   sys.inputs.trainer
-} else { none }
+} else {
+  none
+}
 #if trainer == none {
   [
 

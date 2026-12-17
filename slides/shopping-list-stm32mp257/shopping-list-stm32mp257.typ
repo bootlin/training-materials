@@ -4,7 +4,9 @@
 
 #let training = if "training" in sys.inputs {
   sys.inputs.training
-} else { "" }
+} else {
+  ""
+}
 
 #let stm32mp257-nunchuk = (
   training in ("yocto", "buildroot", "embedded-linux", "linux-kernel")
