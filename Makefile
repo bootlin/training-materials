@@ -8,9 +8,9 @@ DIA      = dia
 EPSTOPDF = epstopdf
 PDFTYPST = typst compile
 
-MAGICK = $(or $(shell which magick 2>/dev/null),$(shell which convert 2>/dev/null))
+MAGICK := $(or $(shell which magick 2>/dev/null),$(shell which convert 2>/dev/null))
 
-INKSCAPE_IS_NEW = $(shell $(INKSCAPE) --version | grep -q "^Inkscape 1" && echo YES)
+INKSCAPE_IS_NEW := $(shell $(INKSCAPE) --version | grep -q "^Inkscape 1" && echo YES)
 
 ifeq ($(INKSCAPE_IS_NEW),YES)
 INKSCAPE_PDF_OPT = -o
@@ -29,14 +29,14 @@ endef
 include $(wildcard mk/*.mk)
 
 # Output directory
-OUTDIR   = $(shell pwd)/out
+OUTDIR   = $(CURDIR)/out
 
 # Latex variable definitions
 VARS = $(OUTDIR)/vars
 
 # Environment for pdflatex, which allows it to find the stylesheet in the
 # common/ directory.
-PDFLATEX_ENV = TEXINPUTS=.:$(shell pwd):$(shell pwd)/common: texfot --tee /tmp/fot.`id -u`
+PDFLATEX_ENV = TEXINPUTS=.:$(CURDIR):$(CURDIR)/common: texfot --tee /tmp/fot.`id -u`
 
 # Arguments passed to pdflatex
 PDFLATEX_OPT = -shell-escape -file-line-error -halt-on-error
