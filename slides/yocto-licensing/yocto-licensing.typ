@@ -27,8 +27,9 @@
       file://src/file.c;beginline=3;endline=21;md5=..."
   ```]
 #v(0.5em)
-- #yoctovar("LIC_FILES_CHKSUM") is mandatory in every recipe,
-  unless `LICENSE` is set to `CLOSED`.
+- #yoctovar("LIC_FILES_CHKSUM") is mandatory in every recipe.
+
+  - Up to wrynose, this is optional with the `CLOSED` license.
 
 === Package exclusion
 
