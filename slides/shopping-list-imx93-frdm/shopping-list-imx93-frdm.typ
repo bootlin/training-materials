@@ -72,21 +72,21 @@
   [
     #align(center)[
       #v(-1em)
-      #image("imx93-frdm.jpg", width: 50%) \
+      #image("/common/imx93-frdm.jpg", width: 50%) \
       #v(-1em)
       #if imx93-frdm-extra-serial [
-        #image("/common/usb-serial-cable-female.jpg", width: 50%) \
+        #image("/slides/common/usb-serial-cable-female.jpg", width: 50%) \
       ]
       #v(-1em)
       #if imx93-frdm-nunchuk [
-        #image("/common/nunchuk.jpg", width: 50%) \
+        #image("/slides/common/nunchuk.jpg", width: 50%) \
         #v(-1em)
-        #image("/common/jumper-wires.jpg", width: 50%) \
+        #image("/slides/common/jumper-wires.jpg", width: 50%) \
         #v(-1em)
       ]
 
       #if imx93-frdm-audio [
-        #image("/common/usb-audio.jpg", width: 50%) \
+        #image("/slides/common/usb-audio.jpg", width: 50%) \
       ]
     ]
   ],

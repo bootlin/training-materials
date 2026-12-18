@@ -1,4 +1,4 @@
-EMBEDDED_LINUX_SLIDES = \
+SLIDES.embedded-linux = \
 	first-slides \
 	about-us \
 	course-information-title \
@@ -50,7 +50,7 @@ EMBEDDED_LINUX_SLIDES = \
 	last-slides \
 	sysdev-extra-slides
 
-EMBEDDED_LINUX_STM32MP1_LABS = \
+LABS.embedded-linux-stm32mp1 = \
 	setup \
 	sysdev-toolchain \
 	sysdev-u-boot-stm32 \
@@ -64,7 +64,7 @@ EMBEDDED_LINUX_STM32MP1_LABS = \
 	sysdev-system-integration \
 	sysdev-application-development-and-debugging
 
-EMBEDDED_LINUX_BBB_LABS = \
+LABS.embedded-linux-bbb = \
 	setup \
 	sysdev-toolchain \
 	sysdev-u-boot-bbb \
@@ -78,7 +78,7 @@ EMBEDDED_LINUX_BBB_LABS = \
 	sysdev-system-integration \
 	sysdev-application-development-and-debugging
 
-EMBEDDED_LINUX_BEAGLEPLAY_LABS = \
+LABS.embedded-linux-beagleplay = \
 	setup \
 	sysdev-toolchain \
 	sysdev-u-boot-beagleplay \
@@ -92,7 +92,7 @@ EMBEDDED_LINUX_BEAGLEPLAY_LABS = \
 	sysdev-system-integration \
 	sysdev-application-development-and-debugging
 
-EMBEDDED_LINUX_QEMU_LABS = \
+LABS.embedded-linux-qemu = \
 	setup \
 	sysdev-toolchain \
 	sysdev-u-boot-qemu \
@@ -106,7 +106,7 @@ EMBEDDED_LINUX_QEMU_LABS = \
 	sysdev-application-development-qemu \
 	sysdev-application-debugging-qemu
 
-EMBEDDED_LINUX_STM32MP2_LABS = \
+LABS.embedded-linux-stm32mp2 = \
 	setup \
 	sysdev-toolchain \
 	sysdev-u-boot-stm32mp2 \
@@ -120,7 +120,7 @@ EMBEDDED_LINUX_STM32MP2_LABS = \
 	sysdev-system-integration \
 	sysdev-application-development-and-debugging
 
-EMBEDDED_LINUX_IMX93_FRDM_LABS   = \
+LABS.embedded-linux-imx93-frdm   = \
 	setup \
 	sysdev-toolchain \
 	sysdev-u-boot-imx93-frdm \

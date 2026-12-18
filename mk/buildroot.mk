@@ -1,4 +1,4 @@
-BUILDROOT_SLIDES = \
+SLIDES.buildroot = \
 	first-slides \
 	about-us \
 	course-information-title \
@@ -25,7 +25,7 @@ BUILDROOT_SLIDES = \
 	buildroot-acknowledgements \
 	last-slides
 
-BUILDROOT_BBB_LABS = \
+LABS.buildroot-bbb = \
 	setup \
 	buildroot-basic \
 	buildroot-rootfs \
@@ -34,7 +34,7 @@ BUILDROOT_BBB_LABS = \
 	buildroot-advanced \
 	buildroot-appdev
 
-BUILDROOT_STM32MP1_LABS = \
+LABS.buildroot-stm32mp1 = \
 	setup \
 	buildroot-basic-stm32 \
 	buildroot-rootfs-stm32 \

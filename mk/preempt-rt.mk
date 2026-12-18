@@ -1,4 +1,4 @@
-PREEMPT_RT_SLIDES = \
+SLIDES.preempt-rt = \
 	first-slides \
 	about-us \
 	course-information-title \
@@ -16,7 +16,7 @@ PREEMPT_RT_SLIDES = \
 	realtime-linux-application-development-lab \
 	last-slides
 
-PREEMPT_RT_STM32MP1_LABS = \
+LABS.preempt-rt-stm32mp1 = \
 	setup \
 	preempt-rt-patch-download \
 	preempt-rt-benchmarking \

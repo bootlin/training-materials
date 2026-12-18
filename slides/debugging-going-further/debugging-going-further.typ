@@ -52,7 +52,7 @@
   [
 
     #align(center, [#image(
-      "/slides/debugging-system-wide-profiling/sysperf2nd_bookcover.png",
+      "sysperf2nd_bookcover.png",
       height: 70%,
     )])
 
@@ -81,7 +81,7 @@
 
 
     #align(center, [#image(
-      "/slides/debugging-system-wide-profiling/bpfperftools_bookcover.png",
+      "bpfperftools_bookcover.png",
       height: 70%,
     )])
 

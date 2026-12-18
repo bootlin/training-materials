@@ -131,7 +131,7 @@
 
 === ARMv8 boot sequence: TF-A names
 
-#align(center, [#image("/common/armv8-boot-sequence-generic.svg", width: 55%)])
+#align(center, [#image("/slides/common/armv8-boot-sequence-generic.svg", width: 55%)])
 
 === Trusted Firmware A (TF-A)
 
@@ -154,7 +154,7 @@
 === ARMv8 boot sequence
 
 #align(center, [#image(
-  "/common/armv8-boot-sequence-common-names.svg",
+  "/slides/common/armv8-boot-sequence-common-names.svg",
   width: 60%,
 )])
 
