@@ -42,10 +42,6 @@ PDFLATEX_OPT = -shell-escape -file-line-error -halt-on-error
 PDFTYPST_OPT = --root . --package-path ./typst --font-path=typst/fonts --ignore-system-fonts
 TRAINING_OPT = --input training
 
-# Stylesheets
-LATEX_STYLESHEET = slides/common/beamerthemeBootlin.sty
-TYPST_STYLESHEET = typst/local/bootlin/0.1.0/lib.typ
-
 ALL_TRAININGS_MKS = $(sort $(notdir $(wildcard mk/*.mk)))
 ALL_TRAININGS = $(patsubst %.mk,%,$(ALL_TRAININGS_MKS))
 
@@ -95,6 +91,23 @@ COMMON_PICTURES       = $(call PICTURES,common)
 COMMON_PICTURES_TYPST = $(call PICTURES_TYPST,common)
 
 default: help
+
+#
+# === Dependencies ===
+#
+# A document depends on all the files in the directories of its chapters
+# (or labs), and on all the files in common/, typst/ and mk/. Slides also
+# depend on slides/common/, labs on labs/common/ and agendas on agenda/.
+# A file must therefore go:
+#  - in the directory of its chapter or lab, if only one uses it,
+#  - else in slides/common/, labs/common/ or agenda/, if only slides, labs
+#    or agendas use it,
+#  - else in common/.
+#
+GLOBAL_DEPS := $(shell find common typst mk -type f)
+
+# $(call dir_deps,dirs): the files of the given directories.
+dir_deps = $(filter-out %~,$(wildcard $(addsuffix /*,$(1))))
 
 #
 # === Compilation of slides ===
@@ -181,12 +194,14 @@ endif
 
 $(foreach file,$(SLIDES_TYP),$(if $(wildcard $(file)),,$(error Missing file $(file) !)))
 
-%-slides.pdf: $(SLIDES_TYP) $(SLIDES_PICTURES) $(TYPST_STYLESHEET)
+# $(VARS) changes with TRAINER and SESSION_URL, which are passed to typst.
+%-slides.pdf: $(VARS) $(SLIDES_TYP) $(SLIDES_PICTURES) $(GLOBAL_DEPS) \
+		$(call dir_deps,$(addprefix slides/,common first-slides $(SLIDES_CHAPTERS)))
 	@mkdir -p $(OUTDIR)/slides/common
 	rm -f $(OUTDIR)/$(basename $@).typ
 	cp -r typst out/
 	cp $(wildcard slides/common/*.typ) $(OUTDIR)/slides/common/
-	for f in $(filter %.typ,$^) ; do \
+	for f in $(SLIDES_TYP) ; do \
 		mkdir -p $(OUTDIR)/`dirname $$f` ; \
 		cp $$f $(OUTDIR)/$$f ; \
 		sed -i 's%__SESSION_NAME__%$(SLIDES_TRAINING)%' $(OUTDIR)/$$f ; \
@@ -227,12 +242,13 @@ SLIDES_PICTURES = $(call PICTURES,$(foreach s,$(SLIDES_CHAPTERS),slides/$(s)) sl
 
 $(foreach file,$(SLIDES_TEX),$(if $(wildcard $(file)),,$(error Missing file $(file) !)))
 
-%-slides.pdf: $(VARS) $(SLIDES_TEX) $(SLIDES_PICTURES) $(LATEX_STYLESHEET) $(OUTDIR)/last-update.tex
+%-slides.pdf: $(VARS) $(SLIDES_TEX) $(SLIDES_PICTURES) $(OUTDIR)/last-update.tex $(GLOBAL_DEPS) \
+		$(call dir_deps,$(addprefix slides/,common $(SLIDES_CHAPTERS)))
 	@mkdir -p $(OUTDIR)
 	rm -f $(OUTDIR)/$(basename $@).tex
 	echo "\input{last-update}" >> $(OUTDIR)/$(basename $@).tex
 	echo "\input{$(VARS)}" >> $(OUTDIR)/$(basename $@).tex
-	for f in $(filter %.tex,$^) ; do \
+	for f in $(SLIDES_TEX) ; do \
 		cp $$f $(OUTDIR)/`basename $$f` ; \
 		sed -i 's%__SESSION_NAME__%$(SLIDES_TRAINING)%' $(OUTDIR)/`basename $$f` ; \
 		printf "\input{%s}\n" `basename $$f .tex` >> $(OUTDIR)/$(basename $@).tex ; \
@@ -285,7 +301,8 @@ LABS_PICTURES = $(call PICTURES,$(foreach s,$(LABS_CHAPTERS),labs/$(s)) labs/com
 # Check for all labs .tex file to exist
 $(foreach file,$(LABS_TEX),$(if $(wildcard $(file)),,$(error Missing file $(file) for $(LABS) !)))
 
-%-labs.pdf: labs/common/labs.sty $(VARS) $(LABS_TEX) $(LABS_PICTURES) $(OUTDIR)/last-update.tex
+%-labs.pdf: $(VARS) $(LABS_TEX) $(LABS_PICTURES) $(OUTDIR)/last-update.tex $(GLOBAL_DEPS) \
+		$(call dir_deps,$(addprefix labs/,common $(LABS_CHAPTERS)))
 	@mkdir -p $(OUTDIR)
 # We generate a .tex file with \input{} directives (instead of just
 # concatenating all files) so that when there is an error, we are
@@ -293,7 +310,7 @@ $(foreach file,$(LABS_TEX),$(if $(wildcard $(file)),,$(error Missing file $(file
 	rm -f $(OUTDIR)/$(basename $@).tex
 	echo "\input{last-update}" >> $(OUTDIR)/$(basename $@).tex
 	echo "\input{$(VARS)}" >> $(OUTDIR)/$(basename $@).tex
-	for f in $(filter %.tex,$^) ; do \
+	for f in $(LABS_TEX) ; do \
 		cp $$f $(OUTDIR)/`basename $$f` ; \
 		sed -i 's%__SESSION_NAME__%$(LABS_TRAINING)%' $(OUTDIR)/`basename $$f` ; \
 		printf "\input{%s}\n" `basename $$f .tex` >> $(OUTDIR)/$(basename $@).tex ; \
@@ -338,11 +355,12 @@ AGENDA_TRAINING_VARS = common/$(AGENDA_TRAINING)-vars.tex
 AGENDA_PICTURES = $(COMMON_PICTURES) $(call PICTURES,agenda)
 TEXDIR = agenda
 
-%-agenda.pdf: agenda/agenda_old.sty agenda/agenda.sty $(AGENDA_TRAINING_VARS) $(VARS) $(AGENDA_TEX) $(AGENDA_PICTURES) $(OUTDIR)/last-update.tex
+%-agenda.pdf: $(AGENDA_TRAINING_VARS) $(VARS) $(AGENDA_TEX) $(AGENDA_PICTURES) $(OUTDIR)/last-update.tex \
+		$(GLOBAL_DEPS) $(call dir_deps,agenda)
 	rm -f $(OUTDIR)/$(basename $@).tex
 	echo "\input{$(AGENDA_TRAINING_VARS)}" >> $(OUTDIR)/$(basename $@).tex
 	echo "\input{$(VARS)}" >> $(OUTDIR)/$(basename $@).tex
-	echo "\input{$(filter %-agenda.tex,$^)}" >> $(OUTDIR)/$(basename $@).tex
+	echo "\input{$(AGENDA_TEX)}" >> $(OUTDIR)/$(basename $@).tex
 	(cd $(OUTDIR); $(PDFLATEX_ENV) $(PDFLATEX) $(basename $@).tex)
 	(cd $(OUTDIR); $(PDFLATEX_ENV) $(PDFLATEX) $(basename $@).tex > /dev/null 2>&1)
 	cat $(OUTDIR)/$@ > $@
