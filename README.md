@@ -167,10 +167,11 @@ Labs formatting guidelines
 Slides formatting guidelines
 ============================
 
-  * A new training should start with a file containing the setup of the
-    various variables needed such as authors and a slide created using the
-    titleframe macro. This new file should be created in the common/ directory
-    with the name <training-name>-title.tex
+  * A new training needs a `mk/<training-name>.mk` file, listing its chapters in
+    `<TRAINING_NAME>_SLIDES` and its labs in `<TRAINING_NAME>_<BOARD>_LABS`,
+    and a `common/<training-name>-vars.tex` file, defining `\training` and
+    `\trainingtitle`. Each board also needs a
+    `common/<training-name>-<board>-labs-vars.tex` file.
 
   * Every new chapter should be split in order to allow its possible use in
     other trainings as well. Each new file should contain only one subsection
