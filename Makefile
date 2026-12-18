@@ -261,17 +261,18 @@ ifdef LABS
 ifeq ($(firstword $(subst -, , $(LABS))),full)
 LABS_TRAINING      = $(strip $(subst -labs, , $(subst full-, , $(LABS))))
 LABS_TRAINING_NO_BOARD = $(strip $(foreach c,$(ALL_TRAININGS),$(if $(filter full-$(c)-%,$(LABS)),$(c))))
-LABS_HEADER        = common/labs-header.tex
-LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex common/$(LABS_TRAINING)-labs-vars.tex
+LABS_HEADER        = labs/common/labs-header.tex
+LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex labs/common/$(LABS_TRAINING)-labs-vars.tex
 LABS_CHAPTERS      = $($(call UPPERCASE, $(subst  -,_, $(LABS_TRAINING)))_LABS)
-LABS_FOOTER        = common/labs-footer.tex
+LABS_FOOTER        = labs/common/labs-footer.tex
 else
 LABS_TRAINING      = $(firstword $(subst -, , $(LABS)))
-LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex common/single-lab-vars.tex
+LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex labs/common/single-lab-vars.tex
 LABS_CHAPTERS      = $(LABS)
-LABS_HEADER        = common/single-lab-header.tex
-LABS_FOOTER        = common/labs-footer.tex
+LABS_HEADER        = labs/common/single-lab-header.tex
+LABS_FOOTER        = labs/common/labs-footer.tex
 endif
+TEXDIR             = labs/common
 
 # Compute the set of corresponding .tex files and pictures
 LABS_TEX      = \
@@ -279,13 +280,13 @@ LABS_TEX      = \
 	$(LABS_HEADER) \
 	$(foreach s,$(LABS_CHAPTERS),labs/$(s)/$(s).tex) \
 	$(LABS_FOOTER)
-LABS_PICTURES = $(call PICTURES,$(foreach s,$(LABS_CHAPTERS),labs/$(s))) $(COMMON_PICTURES)
+LABS_PICTURES = $(call PICTURES,$(foreach s,$(LABS_CHAPTERS),labs/$(s)) labs/common) $(COMMON_PICTURES)
 
 
 # Check for all labs .tex file to exist
 $(foreach file,$(LABS_TEX),$(if $(wildcard $(file)),,$(error Missing file $(file) for $(LABS) !)))
 
-%-labs.pdf: common/labs.sty $(VARS) $(LABS_TEX) $(LABS_PICTURES) $(OUTDIR)/last-update.tex
+%-labs.pdf: labs/common/labs.sty $(VARS) $(LABS_TEX) $(LABS_PICTURES) $(OUTDIR)/last-update.tex
 	@mkdir -p $(OUTDIR)
 # We generate a .tex file with \input{} directives (instead of just
 # concatenating all files) so that when there is an error, we are
@@ -430,7 +431,7 @@ clean:
 	$(RM) -rf $(OUTDIR) *.pdf *-labs *.xz
 
 ALL_SLIDES        = $(foreach p,$(ALL_TRAININGS),$(if $($(call UPPERCASE,$(p)_SLIDES)),full-$(p)-slides.pdf))
-ALL_LABS          = $(patsubst common/%-labs-vars.tex,full-%-labs.pdf,$(wildcard common/*-labs-vars.tex))
+ALL_LABS          = $(patsubst labs/common/%-labs-vars.tex,full-%-labs.pdf,$(wildcard labs/common/*-labs-vars.tex))
 ALL_AGENDAS       = $(patsubst %.tex,%.pdf,$(filter-out %.inc.tex,$(notdir $(wildcard agenda/*.tex))))
 ALL_LABS_TARBALLS = $(patsubst %,%-labs.tar.xz,$(filter-out common,$(notdir $(wildcard lab-data/*))))
 

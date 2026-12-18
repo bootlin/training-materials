@@ -171,7 +171,7 @@ Slides formatting guidelines
     `<TRAINING_NAME>_SLIDES` and its labs in `<TRAINING_NAME>_<BOARD>_LABS`,
     and a `common/<training-name>-vars.tex` file, defining `\training` and
     `\trainingtitle`. Each board also needs a
-    `common/<training-name>-<board>-labs-vars.tex` file.
+    `labs/common/<training-name>-<board>-labs-vars.tex` file.
 
   * Every new chapter should be split in order to allow its possible use in
     other trainings as well. Each new file should contain only one subsection
