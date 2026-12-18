@@ -34,9 +34,9 @@ OUTDIR   = $(CURDIR)/out
 # Latex variable definitions
 VARS = $(OUTDIR)/vars
 
-# Environment for pdflatex, which allows it to find the stylesheet in the
-# common/ directory.
-PDFLATEX_ENV = TEXINPUTS=.:$(CURDIR):$(CURDIR)/common: texfot --tee /tmp/fot.`id -u`
+# Environment for pdflatex, which allows it to find the stylesheets in the
+# common/ directory and in the TEXDIR directory of the document.
+PDFLATEX_ENV = TEXINPUTS=.:$(CURDIR):$(CURDIR)/common:$(CURDIR)/$(TEXDIR): texfot --tee /tmp/fot.`id -u`
 
 # Arguments passed to pdflatex
 PDFLATEX_OPT = -shell-escape -file-line-error -halt-on-error
@@ -336,8 +336,9 @@ AGENDA_TEX = agenda/$(AGENDA)-agenda.tex
 AGENDA_TRAINING = $(subst -online,,$(subst -fr,,$(AGENDA)))
 AGENDA_TRAINING_VARS = common/$(AGENDA_TRAINING)-vars.tex
 AGENDA_PICTURES = $(COMMON_PICTURES) $(call PICTURES,agenda)
+TEXDIR = agenda
 
-%-agenda.pdf: common/agenda_old.sty common/agenda.sty $(AGENDA_TRAINING_VARS) $(VARS) $(AGENDA_TEX) $(AGENDA_PICTURES) $(OUTDIR)/last-update.tex
+%-agenda.pdf: agenda/agenda_old.sty agenda/agenda.sty $(AGENDA_TRAINING_VARS) $(VARS) $(AGENDA_TEX) $(AGENDA_PICTURES) $(OUTDIR)/last-update.tex
 	rm -f $(OUTDIR)/$(basename $@).tex
 	echo "\input{$(AGENDA_TRAINING_VARS)}" >> $(OUTDIR)/$(basename $@).tex
 	echo "\input{$(VARS)}" >> $(OUTDIR)/$(basename $@).tex
