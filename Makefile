@@ -46,7 +46,7 @@ PDFTYPST_OPT = --root . --package-path ./typst --font-path=typst/fonts --ignore-
 TRAINING_OPT = --input training
 
 # Stylesheets
-LATEX_STYLESHEET = common/beamerthemeBootlin.sty
+LATEX_STYLESHEET = slides/common/beamerthemeBootlin.sty
 TYPST_STYLESHEET = typst/local/bootlin/0.1.0/lib.typ
 
 ALL_TRAININGS_MKS = $(sort $(notdir $(wildcard mk/*.mk)))
@@ -118,6 +118,8 @@ default: help
 
 ifdef SLIDES
 
+TEXDIR = slides/common
+
 # ---------------------------------------------------------------------------
 # Resolve training name and chapter list from the SLIDES variable.
 # ---------------------------------------------------------------------------
@@ -167,7 +169,7 @@ ifneq ($(TRAINER),)
 SLIDES_TYP     += slides/first-slides/$(TRAINER).typ
 endif
 
-SLIDES_PICTURES = $(call PICTURES_TYPST,$(foreach s,$(SLIDES_CHAPTERS),slides/$(s))) $(COMMON_PICTURES_TYPST)
+SLIDES_PICTURES = $(call PICTURES_TYPST,$(foreach s,$(SLIDES_CHAPTERS),slides/$(s)) slides/common) $(COMMON_PICTURES_TYPST)
 
 ifeq ($(TRAINER),)
 TRAINER_OPT     =
@@ -183,10 +185,10 @@ endif
 $(foreach file,$(SLIDES_TYP),$(if $(wildcard $(file)),,$(error Missing file $(file) !)))
 
 %-slides.pdf: $(SLIDES_TYP) $(SLIDES_PICTURES) $(TYPST_STYLESHEET)
-	@mkdir -p $(OUTDIR)/common
+	@mkdir -p $(OUTDIR)/slides/common
 	rm -f $(OUTDIR)/$(basename $@).typ
 	cp -r typst out/
-	cp $(wildcard common/*.typ) $(OUTDIR)/common/
+	cp $(wildcard slides/common/*.typ) $(OUTDIR)/slides/common/
 	for f in $(filter %.typ,$^) ; do \
 		mkdir -p $(OUTDIR)/`dirname $$f` ; \
 		cp $$f $(OUTDIR)/$$f ; \
@@ -209,22 +211,22 @@ else
 # ===========================================================================
 
 ifeq ($(firstword $(subst -, , $(SLIDES))),full)
-SLIDES_COMMON_BEFORE = common/slide-header.tex \
+SLIDES_COMMON_BEFORE = slides/common/slide-header.tex \
 		       common/$(SLIDES_TRAINING)-vars.tex
 else
 ifeq ($(words $(SLIDES_CHAPTERS)),1)
-SLIDES_COMMON_BEFORE = common/slide-header.tex common/single-subsection-slide-vars.tex
+SLIDES_COMMON_BEFORE = slides/common/slide-header.tex slides/common/single-subsection-slide-vars.tex
 else
-SLIDES_COMMON_BEFORE = common/slide-header.tex common/single-slide-vars.tex
+SLIDES_COMMON_BEFORE = slides/common/slide-header.tex slides/common/single-slide-vars.tex
 endif
 endif
-SLIDES_COMMON_AFTER  = common/slide-footer.tex
+SLIDES_COMMON_AFTER  = slides/common/slide-footer.tex
 
 SLIDES_TEX      = \
 	$(SLIDES_COMMON_BEFORE) \
 	$(foreach s,$(SLIDES_CHAPTERS),$(wildcard slides/$(s)/$(s).tex)) \
 	$(SLIDES_COMMON_AFTER)
-SLIDES_PICTURES = $(call PICTURES,$(foreach s,$(SLIDES_CHAPTERS),slides/$(s))) $(COMMON_PICTURES)
+SLIDES_PICTURES = $(call PICTURES,$(foreach s,$(SLIDES_CHAPTERS),slides/$(s)) slides/common) $(COMMON_PICTURES)
 
 $(foreach file,$(SLIDES_TEX),$(if $(wildcard $(file)),,$(error Missing file $(file) !)))
 

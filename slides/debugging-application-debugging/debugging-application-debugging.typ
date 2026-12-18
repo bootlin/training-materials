@@ -267,7 +267,7 @@ Segmentation fault!
 == GDB
 <gdb>
 
-#include "/common/gdb.typ"
+#include "/slides/common/gdb.typ"
 
 === GDB: going further
 

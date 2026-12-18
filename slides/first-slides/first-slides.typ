@@ -45,7 +45,7 @@
         - Contact: `training@bootlin.com`
       ],
       [
-        #image("/common/training.png")
+        #image("/slides/common/training.png")
         #[
           #set text(size: 12.5pt)
           #align(center, [_Icon by Eucalyp, Flaticon_])

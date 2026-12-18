@@ -124,7 +124,7 @@
 - Manipulating spinlocks implies some care:
 
 #align(center, [#image(
-  "/common/spinlock-deadlock-with-preemption.svg",
+  "/slides/common/spinlock-deadlock-with-preemption.svg",
   width: 90%,
 )])
 
@@ -143,7 +143,7 @@
   to get the same lock:
 
 #align(center, [#image(
-  "/common/spinlock-deadlock-with-interrupt.svg",
+  "/slides/common/spinlock-deadlock-with-interrupt.svg",
   width: 80%,
 )])
 
@@ -225,7 +225,7 @@ They can lock up your system. Make sure they never happen!
   ],
 )
 
-#include "/common/prove-locking.typ"
+#include "/slides/common/prove-locking.typ"
 
 === Alternatives to locking
 

@@ -104,7 +104,7 @@ BUILD_BUG_ON(sizeof(ctx->__reserved) != sizeof(reserved));
 == Debugging using messages
 <debugging-using-messages>
 
-#include "/common/printk.typ"
+#include "/slides/common/printk.typ"
 
 === Kernel early debug
 
@@ -428,7 +428,7 @@ RBP: 000000000071bea0 R08: 0000000000000000 R09: 0000000000000000
 R10: 0000000000000000 R11: 0000000000000246 R12: 00000000ffffffff R13: 0000000000005490 R14: 00000000006ed530 R15: 00007fb5ef0e3700
 ```
 
-#include "/common/prove-locking.typ"
+#include "/slides/common/prove-locking.typ"
 
 #setuplabframe([Kernel debugging], [
 
@@ -485,7 +485,7 @@ R10: 0000000000000000 R11: 0000000000000246 R12: 00000000ffffffff R13: 000000000
 == KGDB
 <kgdb>
 
-#include "/common/kgdb.typ"
+#include "/slides/common/kgdb.typ"
 
 === Kernel _GDB scripts_
 

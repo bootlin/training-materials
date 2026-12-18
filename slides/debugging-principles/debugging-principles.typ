@@ -26,7 +26,7 @@
   ],
   [
 
-    #align(center, [#image("/common/cloud_word.png", height: 70%)])
+    #align(center, [#image("/slides/common/cloud_word.png", height: 70%)])
 
   ],
 )

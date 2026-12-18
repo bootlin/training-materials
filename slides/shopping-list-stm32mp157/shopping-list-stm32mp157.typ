@@ -67,14 +67,14 @@
       #image("/common/discovery-board-dk1.png", width: 55%) \
       #v(-0.5em)
       #if stm32mp157-nunchuk [
-        #image("/common/nunchuk.jpg", width: 50%) \
+        #image("/slides/common/nunchuk.jpg", width: 50%) \
         #v(-0.5em)
-        #image("/common/jumper-wires.jpg", width: 50%) \
+        #image("/slides/common/jumper-wires.jpg", width: 50%) \
       ]
 
       #if stm32mp157-audio [
         #v(-0.5em)
-        #image("/common/usb-audio.jpg", width: 50%) \
+        #image("/slides/common/usb-audio.jpg", width: 50%) \
       ]
     ]
   ],

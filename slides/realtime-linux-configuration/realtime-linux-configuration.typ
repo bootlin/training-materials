@@ -159,7 +159,7 @@
   - Runs `cmd` on CPU core *4*, using `SCHED_FIFO` with a
     priority of *3*.
 
-#include "/common/scheduling-classes.typ"
+#include "/slides/common/scheduling-classes.typ"
 
 === Scheduling order
 

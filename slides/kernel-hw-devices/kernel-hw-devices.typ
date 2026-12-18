@@ -2038,7 +2038,7 @@ property values must also be constrained.
   ],
   [
 
-    #align(center, [#image("/common/device-tree-video.jpg", width: 100%)])
+    #align(center, [#image("/slides/common/device-tree-video.jpg", width: 100%)])
 
   ],
 )

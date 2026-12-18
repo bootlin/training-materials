@@ -114,7 +114,7 @@ void func1(void) {
   ],
   [
 
-    #align(center, [#image("/common/valgrind1.png", width: 100%)])
+    #align(center, [#image("/slides/common/valgrind1.png", width: 100%)])
   ],
 )
 
@@ -144,7 +144,7 @@ void func1(void) {
   ],
   [
 
-    #align(center, [#image("/common/valgrind2.png", width: 100%)])
+    #align(center, [#image("/slides/common/valgrind2.png", width: 100%)])
 
   ],
 )

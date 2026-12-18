@@ -13,12 +13,12 @@
 == strace
 <strace>
 
-#include "/common/strace.typ"
+#include "/slides/common/strace.typ"
 
 == ltrace
 <ltrace>
 
-#include "/common/ltrace.typ"
+#include "/slides/common/ltrace.typ"
 
 == LD_PRELOAD
 <ld_preload>

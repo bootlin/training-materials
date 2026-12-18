@@ -21,7 +21,7 @@
 
 === Official Yocto layers
 
-#align(center, [#image("/common/yocto-core-layers.svg", height: 90%)])
+#align(center, [#image("/slides/common/yocto-core-layers.svg", height: 90%)])
 
 === Official Yocto layers
 
