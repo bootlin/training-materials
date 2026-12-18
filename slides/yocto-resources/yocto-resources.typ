@@ -10,11 +10,6 @@
 
 - #link("https://docs.yoctoproject.org/")
 
-- Wiki:
-  #link(
-    "https://wiki.yoctoproject.org/wiki/Main_Page",
-  )[https://wiki.yoctoproject.org/wiki/Main_Page]
-
 - #link("https://layers.openembedded.org/")
 
 === Contributing
@@ -29,15 +24,7 @@
     "https://web.libera.chat/?channels=#yocto",
   )[https://web.libera.chat/?channels=#yocto]
 
-- Try to solve newcomer bugs reported on the official Bugzilla: \
-  #link(
-    "https://wiki.yoctoproject.org/wiki/Newcomers#Newcomer_Bugs",
-  )[https://wiki.yoctoproject.org/wiki/Newcomers#Newcomer_Bugs]
-
-- The Wiki contains a lot of useful information: \
-  #link(
-    "https://wiki.yoctoproject.org/wiki/Main_Page",
-  )[https://wiki.yoctoproject.org/wiki/Main_Page]
+- Try to solve #link("https://bugzilla.yoctoproject.org/buglist.cgi?f0=product&f1=component&f2=OP&f3=status_whiteboard&f4=assigned_to&include_fields=id%2Csummary%2Cproduct%2Cstatus%2Ctarget_milestone%2Cassigned_to&j2=OR&list_id=665289&o0=notregexp&o1=notregexp&o3=allwords&o4=equals&resolution=---&v0=%5E%28opkg%7CSecurity%20Response%20Tool%7CToaster%7CYocto%20Project%20Compatible%7CWic%29%24&v1=%5E%28meta-security%29%24&v3=NEWCOMER&v4=newcomer%40yoctoproject.org")[newcomer bugs reported on the official Bugzilla]
 
 === Useful Reading
 
