@@ -1,5 +1,31 @@
 # See the README file for usage instructions
 
+#
+# === Build verbosity ===
+#
+# Mimics kbuild: by default only a short "  TAG     target" line is printed for
+# each step. Use "make V=1" to see the full commands, "make -s" to see nothing
+# but warnings and errors.
+#
+ifeq ("$(origin V)", "command line")
+  BUILD_VERBOSE = $(V)
+endif
+
+ifeq ($(BUILD_VERBOSE),1)
+  Q    =
+else
+  Q    = @
+endif
+
+ifneq ($(findstring s,$(firstword -$(MAKEFLAGS))),)
+  BUILD_SILENT = 1
+endif
+
+# $(call msg,TAG,file): print "  TAG     file", file relative to the tree.
+# msg_sh is the same, as a shell command to use inside a recipe line.
+msg_sh = $(if $(or $(BUILD_SILENT),$(filter 1,$(BUILD_VERBOSE))),:,printf '  %-7s %s\n' '$(1)' '$(patsubst $(CURDIR)/%,%,$(2))')
+msg    = @$(call msg_sh,$(1),$(2))
+
 # SELF_CALL avoids checking other instances, which fails with --jobs > 1.
 # https://gitlab.com/inkscape/inkscape/-/issues/4716#note_1898150983
 INKSCAPE = SELF_CALL=true inkscape
@@ -7,6 +33,11 @@ PDFLATEX = xelatex
 DIA      = dia
 EPSTOPDF = epstopdf
 PDFTYPST = typst compile
+
+# $(call dia,args): run dia, dropping its "x.dia --> x.svg" chatter (printed
+# on stderr) while keeping any other message and the exit status.
+dia = out=$$($(DIA) $(1) 2>&1); rc=$$?; \
+	printf '%s\n' "$$out" | grep -v -e ' --> ' -e '^$$$$' >&2; exit $$rc
 
 MAGICK := $(or $(shell which magick 2>/dev/null),$(shell which convert 2>/dev/null))
 
@@ -34,8 +65,11 @@ VARS = $(OUTDIR)/vars
 # Environment for xelatex. TEXINPUTS lets it find the per-document copies of
 # the .tex files (see "LaTeX documents"), the sources, common/ and the
 # TEXDIR of the document (see "Documents").
+ifneq ($(BUILD_VERBOSE),1)
+TEXFOT_OPT = --quiet
+endif
 PDFLATEX_ENV = TEXINPUTS=$(OUTDIR)/$(basename $@):.:$(CURDIR):$(CURDIR)/common:$(CURDIR)/$(TEXDIR): \
-	       texfot --tee $(OUTDIR)/$(basename $@).fot
+	       texfot $(TEXFOT_OPT) --tee $(OUTDIR)/$(basename $@).fot
 
 # Arguments passed to pdflatex
 PDFLATEX_OPT = -shell-escape -file-line-error -halt-on-error
@@ -185,15 +219,17 @@ $(foreach a,$(ALL_AGENDAS),$(eval $(call agenda_rule,$(a),$(subst -online,,$(sub
 # the trainer.
 #
 $(TYPST_DOCS): $(TYPST_COMMON_DEPS)
-	printf '#include "%s"\n' $(foreach c,first-slides $(filter-out first-slides,$(CHAPTERS)),$(wildcard slides/$(c)/$(c).typ)) \
+	$(call msg,GEN,$(OUTDIR)/$(basename $@).typ)
+	$(Q)printf '#include "%s"\n' $(foreach c,first-slides $(filter-out first-slides,$(CHAPTERS)),$(wildcard slides/$(c)/$(c).typ)) \
 		> $(OUTDIR)/$(basename $@).typ
-	cd $(OUTDIR) && $(PDFTYPST) $(PDFTYPST_OPT) $(TRAINING_OPT)=$(TRAINING) \
+	$(call msg,TYPST,$@)
+	$(Q)cd $(OUTDIR) && $(PDFTYPST) $(PDFTYPST_OPT) $(TRAINING_OPT)=$(TRAINING) \
 		$(TRAINER_OPT) $(SESSION_URL_OPT) $(basename $@).typ
-	cat $(OUTDIR)/$@ > $@
+	$(Q)cat $(OUTDIR)/$@ > $@
 
 $(OUTDIR)/%.typ: %.typ
-	mkdir -p $(dir $@)
-	cp $< $@
+	$(Q)mkdir -p $(dir $@)
+	$(Q)cp $< $@
 
 #
 # === LaTeX documents ===
@@ -210,17 +246,19 @@ $(OUTDIR)/%.typ: %.typ
 # happen if we use mv here). This is called 'Maxime's feature'.
 #
 $(LATEX_DOCS): $(LATEX_COMMON_DEPS)
-	rm -rf $(OUTDIR)/$(basename $@)
-	mkdir -p $(OUTDIR)/$(basename $@)
-	( printf '\\input{last-update}\n\\input{$(VARS)}\n' ; \
+	$(call msg,GEN,$(OUTDIR)/$(basename $@).tex)
+	$(Q)rm -rf $(OUTDIR)/$(basename $@)
+	$(Q)mkdir -p $(OUTDIR)/$(basename $@)
+	$(Q)( printf '\\input{last-update}\n\\input{$(VARS)}\n' ; \
 	for f in $(TEX) ; do \
 		b=$$(basename $$f .tex) ; \
 		sed 's%__SESSION_NAME__%$(TRAINING)%' $$f > $(OUTDIR)/$(basename $@)/$$b.tex ; \
 		printf '\\input{%s}\n' $$b ; \
 	done ) > $(OUTDIR)/$(basename $@).tex
-	cd $(OUTDIR) && $(PDFLATEX_ENV) $(PDFLATEX) $(PDFLATEX_OPT) ./$(basename $@).tex
-	cd $(OUTDIR) && $(PDFLATEX_ENV) $(PDFLATEX) $(PDFLATEX_OPT) ./$(basename $@).tex > /dev/null 2>&1
-	cat $(OUTDIR)/$@ > $@
+	$(call msg,XELATEX,$@)
+	$(Q)cd $(OUTDIR) && $(PDFLATEX_ENV) $(PDFLATEX) $(PDFLATEX_OPT) ./$(basename $@).tex
+	$(Q)cd $(OUTDIR) && $(PDFLATEX_ENV) $(PDFLATEX) $(PDFLATEX_OPT) ./$(basename $@).tex > /dev/null 2>&1
+	$(Q)cat $(OUTDIR)/$@ > $@
 
 #
 # === Lab data archives ===
@@ -232,65 +270,67 @@ $(foreach d,$(ALL_LABS_TARBALLS:-labs.tar.xz=),$(eval \
 	$(d)-labs.tar.xz: $(shell find -L lab-data/$(d) -type f -not -name '*%*') utils/process-lab-data.sh))
 
 $(ALL_LABS_TARBALLS): %-labs.tar.xz:
-	rm -rf $(OUTDIR)/$*-labs
-	mkdir -p $(OUTDIR)/$*-labs
-	rsync --exclude=.git -a -k --delete --copy-links lab-data/$*/ $(OUTDIR)/$*-labs
-	fakeroot utils/process-lab-data.sh $(OUTDIR)/$*-labs
-	find $(OUTDIR)/$*-labs -name '*.xz' -exec unxz {} \;
-	(cd $(OUTDIR); tar Jcf $@ $*-labs)
-	mv $(OUTDIR)/$@ $@
+	$(call msg,TAR,$@)
+	$(Q)rm -rf $(OUTDIR)/$*-labs
+	$(Q)mkdir -p $(OUTDIR)/$*-labs
+	$(Q)rsync --exclude=.git -a -k --delete --copy-links lab-data/$*/ $(OUTDIR)/$*-labs
+	$(Q)fakeroot utils/process-lab-data.sh $(OUTDIR)/$*-labs
+	$(Q)find $(OUTDIR)/$*-labs -name '*.xz' -exec unxz {} \;
+	$(Q)(cd $(OUTDIR); tar Jcf $@ $*-labs)
+	$(Q)mv $(OUTDIR)/$@ $@
 
 #
 # === Last update file generation ===
 #
 $(OUTDIR)/last-update.tex: FORCE
-	mkdir -p $(@D)
-	t=`git log -1 --format=%ct` && printf "\def \lastupdateen{%s}\n" "`(LANG=en_EN.UTF-8 date -d @$${t} +'%B %d, %Y')`" > $@.tmp
-	t=`git log -1 --format=%ct` && printf "\def \lastupdatefr{%s}\n" "`(LANG=fr_FR.UTF-8 date -d @$${t} +'%d %B %Y')`" >> $@.tmp
-	if ! cmp $@ $@.tmp ; then mv $@.tmp $@ ; fi
+	$(Q)mkdir -p $(@D)
+	$(Q)t=`git log -1 --format=%ct` && printf "\def \lastupdateen{%s}\n" "`(LANG=en_EN.UTF-8 date -d @$${t} +'%B %d, %Y')`" > $@.tmp
+	$(Q)t=`git log -1 --format=%ct` && printf "\def \lastupdatefr{%s}\n" "`(LANG=fr_FR.UTF-8 date -d @$${t} +'%d %B %Y')`" >> $@.tmp
+	$(Q)if ! cmp -s $@ $@.tmp ; then $(call msg_sh,GEN,$@) ; mv $@.tmp $@ ; else rm $@.tmp ; fi
 
 #
 # === Picture generation ===
 #
 
 $(OUTDIR)/%.pdf: %.svg
-	@printf "%-15s%-20s->%20s\n" INKSCAPE $(notdir $^) $(notdir $@)
-	@mkdir -p $(dir $@)
-ifeq ($(V),)
-	$(INKSCAPE) -D $(INKSCAPE_PDF_OPT) $@ $< > /dev/null 2>&1
+	$(call msg,INKSCAPE,$@)
+	$(Q)mkdir -p $(dir $@)
+ifneq ($(BUILD_VERBOSE),1)
+	$(Q)$(INKSCAPE) -D $(INKSCAPE_PDF_OPT) $@ $< > /dev/null 2>&1
 else
-	$(INKSCAPE) -D $(INKSCAPE_PDF_OPT) $@ $<
+	$(Q)$(INKSCAPE) -D $(INKSCAPE_PDF_OPT) $@ $<
 endif
 
 $(OUTDIR)/%.pdf: $(OUTDIR)/%.eps
-	@printf "%-15s%-20s->%20s\n" EPSTOPDF $(notdir $^) $(notdir $@)
-	@mkdir -p $(dir $@)
-	$(EPSTOPDF) --outfile=$@ $^
+	$(call msg,EPSTOPDF,$@)
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(EPSTOPDF) --outfile=$@ $^
 
 $(OUTDIR)/%.eps: %.dia
-	@printf "%-15s%-20s->%20s\n" DIA $(notdir $^) $(notdir $@)
-	@mkdir -p $(dir $@)
-	$(DIA) -e $@ -t eps $^
+	$(call msg,DIA,$@)
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(call dia,-e $@ -t eps $^)
 
 $(OUTDIR)/%.svg: %.svg
 	@mkdir -p $(dir $@)
 	@cp $^ $@
 
 $(OUTDIR)/%.svg: %.dia
-	@printf "%-15s%-20s->%20s\n" DIA-SVG $(notdir $^) $(notdir $@)
-	@mkdir -p $(dir $@)
-	$(DIA) -e $@ -t svg $^
+	$(call msg,DIA,$@)
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(call dia,-e $@ -t svg $^)
 
 $(OUTDIR)/%.png: %.png
 	@mkdir -p $(dir $@)
 	@cp $^ $@
 
 $(OUTDIR)/%.jpg: %.jpg
-	@mkdir -p $(dir $@)
-	$(MAGICK) $^ -colorspace sRGB -resize '987x1754>' -filter Cubic -quality 65 -sampling-factor 2x2 -strip $@
+	$(call msg,MAGICK,$@)
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(MAGICK) $^ -colorspace sRGB -resize '987x1754>' -filter Cubic -quality 65 -sampling-factor 2x2 -strip $@
 
 $(OUTDIR)/%.pdf: %.pdf
-	mkdir -p $(dir $@)
+	@mkdir -p $(dir $@)
 	@cp $^ $@
 
 #
@@ -298,13 +338,14 @@ $(OUTDIR)/%.pdf: %.pdf
 #
 
 $(VARS): FORCE
-	@mkdir -p $(dir $@)
-	/bin/echo "\def \sessionurl {$(patsubst %/,%,$(SESSION_URL))}" > $@.tmp
-	/bin/echo "\def \trainer {$(TRAINER)}" >> $@.tmp
-	if ! cmp $@ $@.tmp ; then mv $@.tmp $@ ; fi
+	$(Q)mkdir -p $(dir $@)
+	$(Q)/bin/echo "\def \sessionurl {$(patsubst %/,%,$(SESSION_URL))}" > $@.tmp
+	$(Q)/bin/echo "\def \trainer {$(TRAINER)}" >> $@.tmp
+	$(Q)if ! cmp -s $@ $@.tmp ; then $(call msg_sh,GEN,$@) ; mv $@.tmp $@ ; else rm $@.tmp ; fi
 
 clean:
-	$(RM) -rf $(OUTDIR) *.pdf *-labs *.xz
+	$(call msg,CLEAN,$(patsubst $(CURDIR)/%,%,$(OUTDIR)) *.pdf *-labs *.xz)
+	$(Q)$(RM) -rf $(OUTDIR) *.pdf *-labs *.xz
 
 all: $(ALL_SLIDES) $(ALL_LABS) $(ALL_AGENDAS) $(ALL_LABS_TARBALLS)
 

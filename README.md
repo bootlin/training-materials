@@ -38,6 +38,10 @@ make full-linux-kernel-slides.pdf
 make full-linux-kernel-bbb-labs.pdf
 ```
 
+Like the kernel build, only a short line is printed for each step by
+default. Use `make V=1 <target>` to see the full commands, or `make -s
+<target>` to only see warnings and errors.
+
 Building in a container
 =======================
 
