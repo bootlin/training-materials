@@ -168,7 +168,7 @@ Slides formatting guidelines
 ============================
 
   * A new training needs a `mk/<training-name>.mk` file, listing its chapters in
-    `<TRAINING_NAME>_SLIDES` and its labs in `<TRAINING_NAME>_<BOARD>_LABS`,
+    `SLIDES.<training-name>` and its labs in `LABS.<training-name>-<board>`,
     and a `common/<training-name>-vars.tex` file, defining `\training` and
     `\trainingtitle`. Each board also needs a
     `labs/common/<training-name>-<board>-labs-vars.tex` file.

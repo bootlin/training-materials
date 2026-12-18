@@ -1,4 +1,4 @@
-BOOT_TIME_SLIDES = \
+SLIDES.boot-time = \
 	first-slides \
 	about-us \
 	boot-time-thanks \
@@ -30,7 +30,7 @@ BOOT_TIME_SLIDES = \
 	boot-time-references \
 	last-slides \
 
-BOOT_TIME_BBB_LABS = \
+LABS.boot-time-bbb = \
 	boot-time-goals \
 	setup \
 	boot-time-sources-download \

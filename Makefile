@@ -18,9 +18,6 @@ else
 INKSCAPE_PDF_OPT = -A
 endif
 
-# Needed macros
-UPPERCASE = $(shell echo $1 | tr "[:lower:]-" "[:upper:]_")
-
 define sep
 
 
@@ -125,7 +122,7 @@ TEXDIR = slides/common
 # ---------------------------------------------------------------------------
 ifeq ($(firstword $(subst -, , $(SLIDES))),full)
 SLIDES_TRAINING  = $(strip $(subst -slides, , $(subst full-, , $(SLIDES))))
-SLIDES_CHAPTERS  = $($(call UPPERCASE, $(subst -,_, $(SLIDES_TRAINING)))_SLIDES)
+SLIDES_CHAPTERS  = $(SLIDES.$(SLIDES_TRAINING))
 else
 SLIDES_TRAINING  = $(firstword $(subst -, , $(SLIDES)))
 ifeq ($(SLIDES_TRAINING),sysdev)
@@ -138,8 +135,8 @@ ifeq ($(SLIDES_TRAINING),realtime)
 SLIDES_TRAINING  = preempt-rt
 endif
 # We might be building multiple chapters that share a common prefix.
-# Build them in the order listed in the <training>_SLIDES variable.
-SLIDES_CHAPTERS  = $(filter $(SLIDES)%, $($(call UPPERCASE, $(SLIDES_TRAINING))_SLIDES))
+# Build them in the order listed in the SLIDES.<training> variable.
+SLIDES_CHAPTERS  = $(filter $(SLIDES)%, $(SLIDES.$(SLIDES_TRAINING)))
 endif
 
 ifeq ($(SLIDES_CHAPTERS),)
@@ -265,7 +262,7 @@ LABS_TRAINING      = $(strip $(subst -labs, , $(subst full-, , $(LABS))))
 LABS_TRAINING_NO_BOARD = $(strip $(foreach c,$(ALL_TRAININGS),$(if $(filter full-$(c)-%,$(LABS)),$(c))))
 LABS_HEADER        = labs/common/labs-header.tex
 LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex labs/common/$(LABS_TRAINING)-labs-vars.tex
-LABS_CHAPTERS      = $($(call UPPERCASE, $(subst  -,_, $(LABS_TRAINING)))_LABS)
+LABS_CHAPTERS      = $(LABS.$(LABS_TRAINING))
 LABS_FOOTER        = labs/common/labs-footer.tex
 else
 LABS_TRAINING      = $(firstword $(subst -, , $(LABS)))
@@ -432,7 +429,7 @@ $(VARS): FORCE
 clean:
 	$(RM) -rf $(OUTDIR) *.pdf *-labs *.xz
 
-ALL_SLIDES        = $(foreach p,$(ALL_TRAININGS),$(if $($(call UPPERCASE,$(p)_SLIDES)),full-$(p)-slides.pdf))
+ALL_SLIDES        = $(foreach p,$(ALL_TRAININGS),$(if $(SLIDES.$(p)),full-$(p)-slides.pdf))
 ALL_LABS          = $(patsubst labs/common/%-labs-vars.tex,full-%-labs.pdf,$(wildcard labs/common/*-labs-vars.tex))
 ALL_AGENDAS       = $(patsubst %.tex,%.pdf,$(filter-out %.inc.tex,$(notdir $(wildcard agenda/*.tex))))
 ALL_LABS_TARBALLS = $(patsubst %,%-labs.tar.xz,$(filter-out common,$(notdir $(wildcard lab-data/*))))

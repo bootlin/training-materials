@@ -1,4 +1,4 @@
-GRAPHICS_SLIDES = \
+SLIDES.graphics = \
 	first-slides \
 	about-us \
 	course-information \
