@@ -259,18 +259,18 @@ endif  # ifdef SLIDES
 ifdef LABS
 ifeq ($(firstword $(subst -, , $(LABS))),full)
 LABS_TRAINING      = $(strip $(subst -labs, , $(subst full-, , $(LABS))))
-LABS_TRAINING_NO_BOARD = $(strip $(foreach c,$(ALL_TRAININGS),$(if $(filter full-$(c)-%,$(LABS)),$(c))))
-LABS_HEADER        = labs/common/labs-header.tex
-LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex labs/common/$(LABS_TRAINING)-labs-vars.tex
 LABS_CHAPTERS      = $(LABS.$(LABS_TRAINING))
-LABS_FOOTER        = labs/common/labs-footer.tex
+LABS_HEADER        = labs/common/labs-header.tex labs/common/labs-title.tex
 else
-LABS_TRAINING      = $(firstword $(subst -, , $(LABS)))
-LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex labs/common/single-lab-vars.tex
+# A single lab is built for the first <training>-<board> that has it, without
+# the title page.
+LABS_TRAINING      = $(firstword $(foreach b,$(patsubst LABS.%,%,$(sort $(filter LABS.%,$(.VARIABLES)))),$(if $(filter $(LABS),$(LABS.$(b))),$(b))))
 LABS_CHAPTERS      = $(LABS)
-LABS_HEADER        = labs/common/single-lab-header.tex
-LABS_FOOTER        = labs/common/labs-footer.tex
+LABS_HEADER        = labs/common/labs-header.tex labs/common/single-lab-header.tex
 endif
+LABS_TRAINING_NO_BOARD = $(strip $(foreach c,$(ALL_TRAININGS),$(if $(filter $(c)-%,$(LABS_TRAINING)),$(c))))
+LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex labs/common/$(LABS_TRAINING)-labs-vars.tex
+LABS_FOOTER        = labs/common/labs-footer.tex
 TEXDIR             = labs/common
 
 # Compute the set of corresponding .tex files and pictures
