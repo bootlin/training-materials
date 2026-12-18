@@ -12,7 +12,7 @@
 
 - #link("https://layers.openembedded.org/")
 
-=== Contributing
+==== Contributing
 
 - Friendly community to newcomers of the project
 
