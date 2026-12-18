@@ -1158,7 +1158,7 @@ int main(int argc, char *argv[])
 #v(0.5em)
 
 #align(center, [#image(
-  "/slides/debugging-linux-application-stack/logo_ebpf.png",
+  "logo_ebpf.png",
   height: 20%,
 )])
 
@@ -1436,7 +1436,7 @@ int main(int argc, char *argv[])
   [
 
     #align(center, [#image(
-      "/slides/debugging-linux-application-stack/logo_bcc.png",
+      "logo_bcc.png",
       height: 30%,
     )])
 

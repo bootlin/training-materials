@@ -214,7 +214,7 @@ Time elapsed between an event and the reaction to the event
 
 #v(0.5em)
 
-#align(center, [#image("irq_preemption.pdf", height: 60%)])
+#align(center, [#image("/common/irq_preemption.pdf", height: 60%)])
 
 === Scheduling and proritizing
 

@@ -64,7 +64,7 @@
   ],
   [
     #align(center)[
-      #image("discovery-board-dk1.png", width: 55%) \
+      #image("/common/discovery-board-dk1.png", width: 55%) \
       #v(-0.5em)
       #if stm32mp157-nunchuk [
         #image("/common/nunchuk.jpg", width: 50%) \

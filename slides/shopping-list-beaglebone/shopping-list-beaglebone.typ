@@ -50,7 +50,7 @@
   [
     #align(center)[
       #v(-1em)
-      #image("beagleboneblack.jpg", width: 50%) \
+      #image("/common/beagleboneblack.jpg", width: 50%) \
       #v(-1em)
       #image("/common/usb-serial-cable-female.jpg", width: 50%) \
       #v(-1em)

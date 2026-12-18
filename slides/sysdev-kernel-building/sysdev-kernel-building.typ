@@ -516,7 +516,7 @@ A frequent problem:
   [
     === Module alias: _modules.alias_
     #align(center, [#image(
-      "/slides/kernel-hw-devices/module-alias-usage.svg",
+      "module-alias-usage.svg",
       width: 100%,
     )])
   ]

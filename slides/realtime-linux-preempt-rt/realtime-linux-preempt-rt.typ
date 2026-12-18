@@ -279,7 +279,7 @@ Many current features in the Linux Kernel originated from the RT patch:
 
     #figure(
       [#align(center, [#image(
-        "/slides/realtime-linux-realtime-systems/irq_preemption.pdf",
+        "/common/irq_preemption.pdf",
         height: 35%,
       )])],
       caption: [

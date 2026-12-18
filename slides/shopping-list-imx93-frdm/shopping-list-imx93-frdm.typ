@@ -72,7 +72,7 @@
   [
     #align(center)[
       #v(-1em)
-      #image("imx93-frdm.jpg", width: 50%) \
+      #image("/common/imx93-frdm.jpg", width: 50%) \
       #v(-1em)
       #if imx93-frdm-extra-serial [
         #image("/common/usb-serial-cable-female.jpg", width: 50%) \

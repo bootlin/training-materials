@@ -721,11 +721,11 @@
 
 === IMX93: ARMv8
 
-#align(center, [#image("sequence-imx93.svg", width: 80%)])
+#align(center, [#image("/common/sequence-imx93.svg", width: 80%)])
 
 === TI AM62x (BeaglePlay): ARMv7 and ARMv8 cores
 
-#align(center, [#image("sequence-am62x.svg", height: 80%)])
+#align(center, [#image("/common/sequence-am62x.svg", height: 80%)])
 
 #[ #set text(size: 16pt)
 

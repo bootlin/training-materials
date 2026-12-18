@@ -43,7 +43,7 @@
   ],
   [
 
-    #align(center, [#image("espressobin.jpg", height: 30%)])
+    #align(center, [#image("/common/espressobin.jpg", height: 30%)])
 
   ],
 )
