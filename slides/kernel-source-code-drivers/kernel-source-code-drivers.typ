@@ -16,7 +16,7 @@
 
   - Critical library routines.
 
-- No C++ used, see #link("https://lkml.org/lkml/2004/1/20/20")
+- No C++ used, see #link("https://lore.kernel.org/all/Pine.LNX.4.58.0401192241080.2311@home.osdl.org/")[this email from Torvalds]
 
 - Rust support is currently being introduced:
   #kfile("drivers/net/phy/ax88796b_rust.rs") is a first driver
