@@ -1,4 +1,4 @@
-AUDIO_SLIDES = \
+SLIDES.audio = \
 	first-slides \
 	about-us \
 	course-information \

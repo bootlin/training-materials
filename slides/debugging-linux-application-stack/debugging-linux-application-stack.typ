@@ -342,7 +342,7 @@ Multiple processes have different user memory spaces
   save the current task process context and restore the one of the next
   task to be run while setting the new current task running.
 
-#include "/common/scheduling-classes.typ"
+#include "/slides/common/scheduling-classes.typ"
 
 == Execution mode switching
 <execution-mode-switching>

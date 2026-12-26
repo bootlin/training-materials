@@ -2264,7 +2264,7 @@ Check out our _DeviceTree 101 webinar_, by Thomas Petazzoni (2021)
 
 - Video: #link("https://youtu.be/a9CZ1Uk3OYQ")
 
-#align(center, [#image("/common/device-tree-video.jpg", height: 50%)])
+#align(center, [#image("/slides/common/device-tree-video.jpg", height: 50%)])
 
 == Discoverable hardware: USB and PCI
 

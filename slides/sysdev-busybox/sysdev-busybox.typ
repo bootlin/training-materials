@@ -59,7 +59,7 @@
   ],
   [
 
-    #align(center, [#image("/common/busybox.png", width: 100%)])
+    #align(center, [#image("/slides/common/busybox.png", width: 100%)])
   ],
 )
 

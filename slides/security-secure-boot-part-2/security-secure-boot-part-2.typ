@@ -57,7 +57,7 @@
 
 === Boot sequence refresher
 
-#image("/common/armv8-boot-sequence-common-names.svg", width: 60%)
+#image("/slides/common/armv8-boot-sequence-common-names.svg", width: 60%)
 
 === The "proper" bootloader
 

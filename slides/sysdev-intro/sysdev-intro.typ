@@ -310,7 +310,7 @@ The Linux kernel and most other architecture-dependent components support a wide
   ],
   [
     #align(center, [#image(
-      "../shopping-list-beaglebone/beagleboneblack.jpg",
+      "/common/beagleboneblack.jpg",
       height: 25%,
     )])
     #text(size: 12pt)[Beaglebone Black Wireless board] \

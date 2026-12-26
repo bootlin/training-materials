@@ -62,14 +62,14 @@
 
       #if stm32mp257-nunchuk [
         #v(-0.5em)
-        #image("/common/nunchuk.jpg", width: 50%) \
+        #image("/slides/common/nunchuk.jpg", width: 50%) \
         #v(-0.5em)
-        #image("/common/jumper-wires.jpg", width: 50%) \
+        #image("/slides/common/jumper-wires.jpg", width: 50%) \
       ]
 
       #if stm32mp257-audio [
         #v(-0.5em)
-        #image("/common/usb-audio.jpg", width: 50%) \
+        #image("/slides/common/usb-audio.jpg", width: 50%) \
       ]
     ]
   ],

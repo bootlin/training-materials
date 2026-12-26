@@ -1,4 +1,4 @@
-NETWORKING_SLIDES = \
+SLIDES.networking = \
 	first-slides \
 	about-us \
 	course-information-title \
@@ -27,7 +27,7 @@ NETWORKING_SLIDES = \
 	networking-debugging-lab \
 	last-slides
 
-NETWORKING_ESPRESSOBIN_LABS   = setup \
+LABS.networking-espressobin   = setup \
 		    networking-setup \
 		    networking-stack \
 		    networking-netlink \

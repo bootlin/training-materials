@@ -53,7 +53,7 @@
   stroke: none,
   [
     #align(center, [#image(
-      "/common/long-term-support-kernels.png",
+      "/slides/common/long-term-support-kernels.png",
       width: 100%,
     )])
   ],

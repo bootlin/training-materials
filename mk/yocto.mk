@@ -1,4 +1,4 @@
-YOCTO_SLIDES = \
+SLIDES.yocto = \
 	first-slides \
 	about-us \
 	course-information-title \
@@ -36,7 +36,7 @@ YOCTO_SLIDES = \
 	last-slides \
 	yocto-extra-slides
 
-YOCTO_BBB_LABS = \
+LABS.yocto-bbb = \
 	setup \
 	yocto-first-build \
 	yocto-advanced-configuration \
@@ -48,7 +48,7 @@ YOCTO_BBB_LABS = \
 	yocto-sdk \
 	yocto-devtool
 
-YOCTO_BEAGLEPLAY_LABS = \
+LABS.yocto-beagleplay = \
 	setup \
 	yocto-first-build-beagleplay \
 	yocto-advanced-configuration-beagleplay \
@@ -60,7 +60,7 @@ YOCTO_BEAGLEPLAY_LABS = \
 	yocto-sdk \
 	yocto-devtool
 
-YOCTO_STM32MP1_LABS = \
+LABS.yocto-stm32mp1 = \
 	setup \
 	yocto-first-build-stm32 \
 	yocto-advanced-configuration-stm32 \
@@ -72,7 +72,7 @@ YOCTO_STM32MP1_LABS = \
 	yocto-sdk \
 	yocto-devtool
 
-YOCTO_IMX93_FRDM_LABS = \
+LABS.yocto-imx93-frdm = \
 	setup \
 	yocto-first-build-imx93-frdm \
 	yocto-advanced-configuration-imx93-frdm \

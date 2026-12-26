@@ -50,12 +50,12 @@
       #image("beagleplay.jpg", width: 55%) \
 
       #if beagleplay-nunchuk [
-        #image("/common/nunchuk.jpg", width: 50%) \
-        #image("/common/jumper-wires.jpg", width: 50%) \
+        #image("/slides/common/nunchuk.jpg", width: 50%) \
+        #image("/slides/common/jumper-wires.jpg", width: 50%) \
       ]
 
       #if beagleplay-audio [
-        #image("/common/usb-audio.jpg", width: 50%) \
+        #image("/slides/common/usb-audio.jpg", width: 50%) \
 
       ]
     ]

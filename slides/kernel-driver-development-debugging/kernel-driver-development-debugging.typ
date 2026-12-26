@@ -7,7 +7,7 @@
 
 = Kernel debugging
 
-#include "/common/printk.typ"
+#include "/slides/common/printk.typ"
 
 === DebugFS
 
@@ -93,7 +93,7 @@ Functionality provided by serial drivers
 
   - Detailed in #kdochtml("admin-guide/sysrq")
 ]
-#include "/common/kgdb.typ"
+#include "/slides/common/kgdb.typ"
 
 === Debugging with a JTAG interface
 

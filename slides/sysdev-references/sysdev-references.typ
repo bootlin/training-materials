@@ -30,7 +30,7 @@
 
     #align(center, [#image("book-mastering-embedded-linux4.jpg", height: 30%)])
     #align(center, [#image(
-      "/common/linux-programming-interface.png",
+      "/slides/common/linux-programming-interface.png",
       height: 30%,
     )])
 
@@ -56,15 +56,15 @@
   gutter: 15pt,
   [
 
-    #include "/common/elc.typ"
+    #include "/slides/common/elc.typ"
 
-    #include "/common/lpc.typ"
+    #include "/slides/common/lpc.typ"
 
   ],
   [
 
-    #align(center, [#image("/common/elc-logo.png", width: 100%)])
-    #align(center, [#image("/common/lpc-logo.jpg", width: 80%)])
+    #align(center, [#image("/slides/common/elc-logo.png", width: 100%)])
+    #align(center, [#image("/slides/common/lpc-logo.jpg", width: 80%)])
 
   ],
 )

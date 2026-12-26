@@ -1,4 +1,4 @@
-DEBUGGING_SLIDES = \
+SLIDES.debugging = \
 	first-slides \
 	about-us \
 	course-information-title \
@@ -18,7 +18,7 @@ DEBUGGING_SLIDES = \
 	debugging-going-further \
 	last-slides
 
-DEBUGGING_STM32MP1_LABS = \
+LABS.debugging-stm32mp1 = \
 	setup \
 	debugging-setup \
 	debugging-system-status \
@@ -33,7 +33,7 @@ DEBUGGING_STM32MP1_LABS = \
 	debugging-kernel-debugging-kgdb \
 	debugging-kernel-debugging-kexec-kdump
 
-DEBUGGING_BEAGLEPLAY_LABS = \
+LABS.debugging-beagleplay = \
 	setup \
 	debugging-setup \
 	debugging-system-status \

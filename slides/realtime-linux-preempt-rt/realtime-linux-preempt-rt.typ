@@ -279,7 +279,7 @@ Many current features in the Linux Kernel originated from the RT patch:
 
     #figure(
       [#align(center, [#image(
-        "/slides/realtime-linux-realtime-systems/irq_preemption.pdf",
+        "/slides/common/irq_preemption.pdf",
         height: 35%,
       )])],
       caption: [
@@ -393,7 +393,7 @@ process becomes runnable, no more need to wait for kernel code
 #v(0.5em)
 
 #align(center, [#image(
-  "/common/spinlock-deadlock-with-preemption.svg",
+  "/slides/common/spinlock-deadlock-with-preemption.svg",
   width: 90%,
 )])
 

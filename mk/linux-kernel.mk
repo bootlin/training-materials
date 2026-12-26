@@ -1,4 +1,4 @@
-LINUX_KERNEL_SLIDES = \
+SLIDES.linux-kernel = \
 	first-slides \
 	about-us \
 	course-information-title \
@@ -40,7 +40,7 @@ LINUX_KERNEL_SLIDES = \
 	kernel-driver-development-mmap \
 	kernel-driver-development-general-apis
 
-LINUX_KERNEL_BBB_LABS = \
+LABS.linux-kernel-bbb = \
 	setup \
 	kernel-sources-download \
 	kernel-sources-exploring \
@@ -58,7 +58,7 @@ LINUX_KERNEL_BBB_LABS = \
 	kernel-serial-dma \
 	kernel-debugging \
 
-LINUX_KERNEL_BEAGLEPLAY_LABS = \
+LABS.linux-kernel-beagleplay = \
 	setup \
 	kernel-sources-download \
 	kernel-sources-exploring \
@@ -76,7 +76,7 @@ LINUX_KERNEL_BEAGLEPLAY_LABS = \
 	kernel-serial-dma \
 	kernel-debugging \
 
-LINUX_KERNEL_IMX93_FRDM_LABS = \
+LABS.linux-kernel-imx93-frdm = \
 	setup \
 	kernel-sources-download \
 	kernel-sources-exploring \

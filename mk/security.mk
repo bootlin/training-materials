@@ -1,4 +1,4 @@
-SECURITY_SLIDES = \
+SLIDES.security = \
 	first-slides \
 	about-us \
 	course-information-title \
@@ -16,7 +16,7 @@ SECURITY_SLIDES = \
 	last-slides \
 	security-extra-slides
 
-SECURITY_IMX93_FRDM_LABS = \
+LABS.security-imx93-frdm = \
 	setup \
 	security-board-setup-imx93-frdm \
 	security-fundamental-concepts \

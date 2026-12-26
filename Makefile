@@ -1,5 +1,31 @@
 # See the README file for usage instructions
 
+#
+# === Build verbosity ===
+#
+# Mimics kbuild: by default only a short "  TAG     target" line is printed for
+# each step. Use "make V=1" to see the full commands, "make -s" to see nothing
+# but warnings and errors.
+#
+ifeq ("$(origin V)", "command line")
+  BUILD_VERBOSE = $(V)
+endif
+
+ifeq ($(BUILD_VERBOSE),1)
+  Q    =
+else
+  Q    = @
+endif
+
+ifneq ($(findstring s,$(firstword -$(MAKEFLAGS))),)
+  BUILD_SILENT = 1
+endif
+
+# $(call msg,TAG,file): print "  TAG     file", file relative to the tree.
+# msg_sh is the same, as a shell command to use inside a recipe line.
+msg_sh = $(if $(or $(BUILD_SILENT),$(filter 1,$(BUILD_VERBOSE))),:,printf '  %-7s %s\n' '$(1)' '$(patsubst $(CURDIR)/%,%,$(2))')
+msg    = @$(call msg_sh,$(1),$(2))
+
 # SELF_CALL avoids checking other instances, which fails with --jobs > 1.
 # https://gitlab.com/inkscape/inkscape/-/issues/4716#note_1898150983
 INKSCAPE = SELF_CALL=true inkscape
@@ -8,18 +34,20 @@ DIA      = dia
 EPSTOPDF = epstopdf
 PDFTYPST = typst compile
 
-MAGICK = $(or $(shell which magick 2>/dev/null),$(shell which convert 2>/dev/null))
+# $(call dia,args): run dia, dropping its "x.dia --> x.svg" chatter (printed
+# on stderr) while keeping any other message and the exit status.
+dia = out=$$($(DIA) $(1) 2>&1); rc=$$?; \
+	printf '%s\n' "$$out" | grep -v -e ' --> ' -e '^$$$$' >&2; exit $$rc
 
-INKSCAPE_IS_NEW = $(shell $(INKSCAPE) --version | grep -q "^Inkscape 1" && echo YES)
+MAGICK := $(or $(shell which magick 2>/dev/null),$(shell which convert 2>/dev/null))
+
+INKSCAPE_IS_NEW := $(shell $(INKSCAPE) --version | grep -q "^Inkscape 1" && echo YES)
 
 ifeq ($(INKSCAPE_IS_NEW),YES)
 INKSCAPE_PDF_OPT = -o
 else
 INKSCAPE_PDF_OPT = -A
 endif
-
-# Needed macros
-UPPERCASE = $(shell echo $1 | tr "[:lower:]-" "[:upper:]_")
 
 define sep
 
@@ -29,390 +57,280 @@ endef
 include $(wildcard mk/*.mk)
 
 # Output directory
-OUTDIR   = $(shell pwd)/out
+OUTDIR   = $(CURDIR)/out
 
 # Latex variable definitions
 VARS = $(OUTDIR)/vars
 
-# Environment for pdflatex, which allows it to find the stylesheet in the
-# common/ directory.
-PDFLATEX_ENV = TEXINPUTS=.:$(shell pwd):$(shell pwd)/common: texfot --tee /tmp/fot.`id -u`
+# Environment for xelatex. TEXINPUTS lets it find the per-document copies of
+# the .tex files (see "LaTeX documents"), the sources, common/ and the
+# TEXDIR of the document (see "Documents").
+ifneq ($(BUILD_VERBOSE),1)
+TEXFOT_OPT = --quiet
+endif
+PDFLATEX_ENV = TEXINPUTS=$(OUTDIR)/$(basename $@):.:$(CURDIR):$(CURDIR)/common:$(CURDIR)/$(TEXDIR): \
+	       texfot $(TEXFOT_OPT) --tee $(OUTDIR)/$(basename $@).fot
 
 # Arguments passed to pdflatex
 PDFLATEX_OPT = -shell-escape -file-line-error -halt-on-error
 
-# Arguments passed to typst
-PDFTYPST_OPT = --root . --package-path ./typst --font-path=typst/fonts --ignore-system-fonts
+# Arguments passed to typst. Packages and fonts are used from the source tree,
+# documents and pictures from $(OUTDIR).
+PDFTYPST_OPT = --root . --package-path $(CURDIR)/typst --font-path=$(CURDIR)/typst/fonts --ignore-system-fonts
 TRAINING_OPT = --input training
-
-# Stylesheets
-LATEX_STYLESHEET = common/beamerthemeBootlin.sty
-TYPST_STYLESHEET = typst/local/bootlin/0.1.0/lib.typ
-
-ALL_TRAININGS_MKS = $(sort $(notdir $(wildcard mk/*.mk)))
-ALL_TRAININGS = $(patsubst %.mk,%,$(ALL_TRAININGS_MKS))
-
-#
-# === Picture lookup ===
-#
-
-# Function that computes the list of pictures of the extension given
-# in $(2) from the directories in $(1), and transforms the filenames
-# in .pdf in the output directory. This is used to compute the list of
-# .pdf files that need to be generated from .dia or .svg files.
-PICTURES_WITH_TRANSFORMATION = \
-	$(patsubst %.$(2),$(OUTDIR)/%.pdf,$(foreach s,$(1),$(wildcard $(s)/*.$(2))))
-
-# Function that computes the list of pictures of the extension given
-# in $(2) from the directories in $(1). This is used for pictures that
-# to not need any transformation, such as bitmap files in the .png or
-# .jpg formats.
-PICTURES_NO_TRANSFORMATION = \
-	$(patsubst %,$(OUTDIR)/%,$(foreach s,$(1),$(wildcard $(s)/*.$(2))))
-
-# Function that transforms .dia files to .svg in the output directory.
-# Used by the Typst backend (LaTeX uses dia→eps→pdf instead).
-PICTURES_DIA_TO_SVG = \
-	$(patsubst %.dia,$(OUTDIR)/%.svg,$(foreach s,$(1),$(wildcard $(s)/*.dia)))
-
-# Function that computes the list of pictures from the directories in
-# $(1) and returns output filenames in the output directory.
-# This variant produces .pdf from .dia (used by LaTeX backend).
-PICTURES = \
-	$(call PICTURES_WITH_TRANSFORMATION,$(1),svg) \
-	$(call PICTURES_WITH_TRANSFORMATION,$(1),dia) \
-	$(call PICTURES_NO_TRANSFORMATION,$(1),png)   \
-	$(call PICTURES_NO_TRANSFORMATION,$(1),jpg)   \
-	$(call PICTURES_NO_TRANSFORMATION,$(1),pdf)
-
-# Same as PICTURES but copies .svg as-is and produces .svg from .dia (Typst backend).
-PICTURES_TYPST = \
-	$(call PICTURES_NO_TRANSFORMATION,$(1),svg) \
-	$(call PICTURES_DIA_TO_SVG,$(1)) \
-	$(call PICTURES_NO_TRANSFORMATION,$(1),png)   \
-	$(call PICTURES_NO_TRANSFORMATION,$(1),jpg)   \
-	$(call PICTURES_NO_TRANSFORMATION,$(1),pdf)
-
-# List of common pictures
-COMMON_PICTURES       = $(call PICTURES,common)
-COMMON_PICTURES_TYPST = $(call PICTURES_TYPST,common)
+TRAINER_OPT     = $(if $(TRAINER),--input trainer=$(TRAINER))
+SESSION_URL_OPT = $(if $(SESSION_URL),--input session_url=$(SESSION_URL))
 
 default: help
 
-#
-# === Compilation of slides ===
-#
-# Target pattern:  <course>-slides.pdf
-# Examples:        make full-linux-kernel-slides.pdf
-#                  make linux-kernel-driver-slides.pdf
-#
-# The backend (Typst or LaTeX/Beamer) is selected automatically:
-#   - If .typ files are found for the resolved chapters → Typst
-#   - Otherwise                                         → LaTeX/Beamer
-#
-# This rule is done in two parts with make calling itself because it is
-# not possible to compute a list of prerequisites depending on the target
-# name. See https://stackoverflow.com/questions/3381497/dynamic-targets-in-makefiles
-# for details.
-#
-
-ifdef SLIDES
-
-# ---------------------------------------------------------------------------
-# Resolve training name and chapter list from the SLIDES variable.
-# ---------------------------------------------------------------------------
-ifeq ($(firstword $(subst -, , $(SLIDES))),full)
-SLIDES_TRAINING  = $(strip $(subst -slides, , $(subst full-, , $(SLIDES))))
-SLIDES_CHAPTERS  = $($(call UPPERCASE, $(subst -,_, $(SLIDES_TRAINING)))_SLIDES)
-else
-SLIDES_TRAINING  = $(firstword $(subst -, , $(SLIDES)))
-ifeq ($(SLIDES_TRAINING),sysdev)
-SLIDES_TRAINING  = embedded-linux
-endif
-ifeq ($(SLIDES_TRAINING),kernel)
-SLIDES_TRAINING  = linux-kernel
-endif
-ifeq ($(SLIDES_TRAINING),realtime)
-SLIDES_TRAINING  = preempt-rt
-endif
-# We might be building multiple chapters that share a common prefix.
-# Build them in the order listed in the <training>_SLIDES variable.
-SLIDES_CHAPTERS  = $(filter $(SLIDES)%, $($(call UPPERCASE, $(SLIDES_TRAINING))_SLIDES))
-endif
-
-ifeq ($(SLIDES_CHAPTERS),)
-$(error "No chapter to build, maybe you're building a single chapter whose name doesn't start with a training session name")
-endif
-
-# ---------------------------------------------------------------------------
-# Backend detection: use Typst only when every chapter has a .typ file.
-# If even one chapter is missing its .typ counterpart, fall back to LaTeX.
-# This avoids misdetection when only common or partial files exist in Typst.boot-sequence-initramfs
-# ---------------------------------------------------------------------------
-
-COMMON_CHAPTERS  = first-slides about-us last-slides initramfs beaglecam beagleboneblack-board boot-sequence-initramfs setup-lab board-setup-lab
-SLIDES_SPECIFIC  = $(filter-out $(COMMON_CHAPTERS) shopping-list% course-information%,$(SLIDES_CHAPTERS))
-SLIDES_TYP_FOUND := $(strip $(foreach s,$(SLIDES_SPECIFIC),$(wildcard slides/$(s)/*.typ)))
-$(info SLIDES_CHAPTERS = $(SLIDES_CHAPTERS))
-
-ifneq ($(SLIDES_TYP_FOUND),)
-
-# ===========================================================================
-# Typst backend
-# ===========================================================================
-
-SLIDES_TYP      = $(wildcard slides/first-slides/first-slides.typ)
-SLIDES_TYP     += $(foreach s,$(filter-out first-slides,$(SLIDES_CHAPTERS)),$(wildcard slides/$(s)/*.typ))
-ifneq ($(TRAINER),)
-SLIDES_TYP     += slides/first-slides/$(TRAINER).typ
-endif
-
-SLIDES_PICTURES = $(call PICTURES_TYPST,$(foreach s,$(SLIDES_CHAPTERS),slides/$(s))) $(COMMON_PICTURES_TYPST)
-
-ifeq ($(TRAINER),)
-TRAINER_OPT     =
-else
-TRAINER_OPT     = --input trainer=
-endif
-ifeq ($(SESSION_URL),)
-SESSION_URL_OPT  =
-else
-SESSION_URL_OPT  = --input session_url=
-endif
-
-$(foreach file,$(SLIDES_TYP),$(if $(wildcard $(file)),,$(error Missing file $(file) !)))
-
-%-slides.pdf: $(SLIDES_TYP) $(SLIDES_PICTURES) $(TYPST_STYLESHEET)
-	@mkdir -p $(OUTDIR)/common
-	rm -f $(OUTDIR)/$(basename $@).typ
-	cp -r typst out/
-	cp $(wildcard common/*.typ) $(OUTDIR)/common/
-	for f in $(filter %.typ,$^) ; do \
-		mkdir -p $(OUTDIR)/`dirname $$f` ; \
-		cp $$f $(OUTDIR)/$$f ; \
-		sed -i 's%__SESSION_NAME__%$(SLIDES_TRAINING)%' $(OUTDIR)/$$f ; \
-		chapter=$$(basename `dirname $$f`) ; \
-		filename=$$(basename $$f .typ) ; \
-		if [ "$$f" != "slides/first-slides/$(TRAINER).typ" ] && \
-		   [ "$$filename" = "$$chapter" -o "$$filename" = "first-slides" ] ; then \
-			printf "#include \"$$f\"\n" >> $(OUTDIR)/$(basename $@).typ ; \
-		fi ; \
-	done
-	(cd $(OUTDIR); $(PDFTYPST) $(PDFTYPST_OPT) $(TRAINING_OPT)=$(SLIDES_TRAINING) $(TRAINER_OPT)$(TRAINER) $(SESSION_URL_OPT)$(SESSION_URL) $(basename $@).typ)
-# Use cat instead of mv so that evince detects the change and reloads
-# ('Maxime's feature').
-	cat out/$@ > $@
-
-else
-# ===========================================================================
-# LaTeX/Beamer backend
-# ===========================================================================
-
-ifeq ($(firstword $(subst -, , $(SLIDES))),full)
-SLIDES_COMMON_BEFORE = common/slide-header.tex \
-		       common/$(SLIDES_TRAINING)-vars.tex
-else
-ifeq ($(words $(SLIDES_CHAPTERS)),1)
-SLIDES_COMMON_BEFORE = common/slide-header.tex common/single-subsection-slide-vars.tex
-else
-SLIDES_COMMON_BEFORE = common/slide-header.tex common/single-slide-vars.tex
-endif
-endif
-SLIDES_COMMON_AFTER  = common/slide-footer.tex
-
-SLIDES_TEX      = \
-	$(SLIDES_COMMON_BEFORE) \
-	$(foreach s,$(SLIDES_CHAPTERS),$(wildcard slides/$(s)/$(s).tex)) \
-	$(SLIDES_COMMON_AFTER)
-SLIDES_PICTURES = $(call PICTURES,$(foreach s,$(SLIDES_CHAPTERS),slides/$(s))) $(COMMON_PICTURES)
-
-$(foreach file,$(SLIDES_TEX),$(if $(wildcard $(file)),,$(error Missing file $(file) !)))
-
-%-slides.pdf: $(VARS) $(SLIDES_TEX) $(SLIDES_PICTURES) $(LATEX_STYLESHEET) $(OUTDIR)/last-update.tex
-	@mkdir -p $(OUTDIR)
-	rm -f $(OUTDIR)/$(basename $@).tex
-	echo "\input{last-update}" >> $(OUTDIR)/$(basename $@).tex
-	echo "\input{$(VARS)}" >> $(OUTDIR)/$(basename $@).tex
-	for f in $(filter %.tex,$^) ; do \
-		cp $$f $(OUTDIR)/`basename $$f` ; \
-		sed -i 's%__SESSION_NAME__%$(SLIDES_TRAINING)%' $(OUTDIR)/`basename $$f` ; \
-		printf "\input{%s}\n" `basename $$f .tex` >> $(OUTDIR)/$(basename $@).tex ; \
-	done
-	(cd $(OUTDIR); $(PDFLATEX_ENV) $(PDFLATEX) $(PDFLATEX_OPT) $(basename $@).tex)
-# Second pass for correct table of contents and index.
-	(cd $(OUTDIR); $(PDFLATEX_ENV) $(PDFLATEX) $(PDFLATEX_OPT) $(basename $@).tex > /dev/null 2>&1)
-# Use cat instead of mv so that evince detects the change and reloads
-# ('Maxime's feature').
-	cat out/$@ > $@
-
-endif  # backend selection
-
-else   # ifndef SLIDES
 FORCE:
-%-slides.pdf: FORCE
-	@$(MAKE) $@ SLIDES=$*
-endif  # ifdef SLIDES
+
+# Files in $(OUTDIR) are never removed as intermediate files.
+.SECONDARY:
 
 #
-# === Compilation of labs ===
+# === Dependencies ===
 #
+# A document depends on all the files in the directories of its chapters
+# (or labs), and on all the files in common/, typst/ and mk/. Slides also
+# depend on slides/common/, labs on labs/common/ and agendas on agenda/.
+# A file must therefore go:
+#  - in the directory of its chapter or lab, if only one uses it,
+#  - else in slides/common/, labs/common/ or agenda/, if only slides, labs
+#    or agendas use it,
+#  - else in common/.
+#
+GLOBAL_DEPS := $(shell find common typst mk -type f)
 
-ifdef LABS
-ifeq ($(firstword $(subst -, , $(LABS))),full)
-LABS_TRAINING      = $(strip $(subst -labs, , $(subst full-, , $(LABS))))
-LABS_TRAINING_NO_BOARD = $(strip $(foreach c,$(ALL_TRAININGS),$(if $(filter full-$(c)-%,$(LABS)),$(c))))
-LABS_HEADER        = common/labs-header.tex
-LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex common/$(LABS_TRAINING)-labs-vars.tex
-LABS_CHAPTERS      = $($(call UPPERCASE, $(subst  -,_, $(LABS_TRAINING)))_LABS)
-LABS_FOOTER        = common/labs-footer.tex
+# $(call dir_deps,dirs): the files of the given directories.
+dir_deps = $(filter-out %~,$(wildcard $(addsuffix /*,$(1))))
+
+# The documents are built in $(OUTDIR), from where the pictures are used,
+# generated from their source when needed (see "Picture generation").
+# $(call latex_out,files) and $(call typst_out,files): the files to make in
+# $(OUTDIR) for the given source files. Typst documents are compiled from
+# copies of the .typ files, next to the pictures.
+latex_out = $(addprefix $(OUTDIR)/,$(patsubst %.svg,%.pdf,$(patsubst %.dia,%.pdf,\
+	$(filter %.svg %.dia %.png %.jpg %.pdf,$(1)))))
+typst_out = $(addprefix $(OUTDIR)/,$(patsubst %.dia,%.svg,\
+	$(filter %.svg %.dia %.png %.jpg %.pdf %.typ,$(1))))
+
+# Prerequisites of all the documents, by backend.
+LATEX_COMMON_DEPS := $(VARS) $(OUTDIR)/last-update.tex $(GLOBAL_DEPS) \
+	$(call latex_out,$(wildcard common/*))
+TYPST_COMMON_DEPS := $(VARS) $(GLOBAL_DEPS) \
+	$(call typst_out,$(wildcard common/*) typst/local/common.typ)
+
+# $(call latex_deps,dirs) and $(call typst_deps,dirs): prerequisites of a
+# document made of the given directories.
+latex_deps = $(call dir_deps,$(1)) $(call latex_out,$(call dir_deps,$(1)))
+typst_deps = $(call dir_deps,$(1)) $(call typst_out,$(call dir_deps,$(1)))
+
+#
+# === Documents ===
+#
+# mk/<training>.mk list the chapters of the slides of each training
+# (SLIDES.<training>) and the labs of each of its boards
+# (LABS.<training>-<board>).
+#
+# A rule is generated below with $(eval) for each document: one for each
+# list, one for each agenda, and one for each directory in slides/ and
+# labs/ (but their common/) to build a single chapter or lab, with the
+# first training that uses it. The rule gives the prerequisites of the
+# document, adds it to TYPST_DOCS or LATEX_DOCS, and sets the variables
+# used by the recipes:
+#   TRAINING  the training: replaces __SESSION_NAME__, typst "training" input
+#   CHAPTERS  Typst documents: the chapters
+#   TEX       LaTeX documents: the .tex files, in order
+#   TEXDIR    LaTeX documents: the directory of the files they use by name
+#
+ALL_TRAININGS := $(patsubst mk/%.mk,%,$(wildcard mk/*.mk))
+ALL_BOARDS    := $(patsubst LABS.%,%,$(sort $(filter LABS.%,$(.VARIABLES))))
+
+ALL_SLIDES        = $(foreach t,$(ALL_TRAININGS),$(if $(SLIDES.$(t)),full-$(t)-slides.pdf))
+ALL_LABS          = $(patsubst %,full-%-labs.pdf,$(ALL_BOARDS))
+ALL_AGENDAS       = $(patsubst agenda/%.tex,%.pdf,$(wildcard agenda/*-agenda.tex))
+ALL_LABS_TARBALLS = $(patsubst %,%-labs.tar.xz,$(filter-out common,$(notdir $(wildcard lab-data/*))))
+
+TYPST_DOCS :=
+LATEX_DOCS :=
+
+# $(call first_list,chapter,SLIDES|LABS): name of the first list with chapter.
+first_list = $(firstword $(foreach n,$(if $(filter SLIDES,$(2)),$(ALL_TRAININGS),$(ALL_BOARDS)),$(if $(filter $(1),$($(2).$(n))),$(n))))
+
+# $(call board_training,linux-kernel-bbb): linux-kernel
+board_training = $(firstword $(foreach t,$(ALL_TRAININGS),$(if $(filter $(t)-%,$(1)),$(t))))
+
+# Slides use Typst if the chapters specific to the training (not the common
+# ones) have .typ files, LaTeX/Beamer otherwise.
+COMMON_CHAPTERS = first-slides about-us last-slides initramfs beaglecam beagleboneblack-board boot-sequence-initramfs setup-lab board-setup-lab
+is_typst = $(strip $(foreach c,$(filter-out $(COMMON_CHAPTERS) shopping-list% course-information%,$(1)),$(wildcard slides/$(c)/*.typ)))
+
+# $(call slides_rule,document,training,chapters,LaTeX vars file)
+define slides_rule
+$(1): private TRAINING := $(2)
+ifneq ($(call is_typst,$(3)),)
+TYPST_DOCS += $(1)
+$(1): private CHAPTERS := $(3)
+$(1): $(call typst_deps,$(addprefix slides/,common first-slides $(3)))
 else
-LABS_TRAINING      = $(firstword $(subst -, , $(LABS)))
-LABS_VARSFILE      = common/$(LABS_TRAINING_NO_BOARD)-vars.tex common/single-lab-vars.tex
-LABS_CHAPTERS      = $(LABS)
-LABS_HEADER        = common/single-lab-header.tex
-LABS_FOOTER        = common/labs-footer.tex
+LATEX_DOCS += $(1)
+$(1): private TEX := slides/common/slide-header.tex $(4) $(foreach c,$(3),$(wildcard slides/$(c)/$(c).tex)) slides/common/slide-footer.tex
+$(1): private TEXDIR := slides/common
+$(1): $(call latex_deps,$(addprefix slides/,common $(3)))
 endif
+endef
 
-# Compute the set of corresponding .tex files and pictures
-LABS_TEX      = \
-	$(LABS_VARSFILE) \
-	$(LABS_HEADER) \
-	$(foreach s,$(LABS_CHAPTERS),labs/$(s)/$(s).tex) \
-	$(LABS_FOOTER)
-LABS_PICTURES = $(call PICTURES,$(foreach s,$(LABS_CHAPTERS),labs/$(s))) $(COMMON_PICTURES)
+# $(call labs_rule,document,<training>-<board>,labs,title file). Labs use
+# <training>-<board> as __SESSION_NAME__, the name of their lab data. A single
+# lab is built for the first <training>-<board> that has it, without the title
+# page.
+define labs_rule
+LATEX_DOCS += $(1)
+$(1): private TRAINING := $(2)
+$(1): private TEX := common/$(call board_training,$(2))-vars.tex labs/common/$(2)-labs-vars.tex \
+	labs/common/labs-header.tex $(4) $(foreach l,$(3),labs/$(l)/$(l).tex) labs/common/labs-footer.tex
+$(1): private TEXDIR := labs/common
+$(1): $(call latex_deps,$(addprefix labs/,common $(3)))
+endef
 
+# $(call agenda_rule,document,training): for agenda/<training>[-online][-fr]-agenda.tex
+define agenda_rule
+LATEX_DOCS += $(1)
+$(1): private TRAINING := $(2)
+$(1): private TEX := common/$(2)-vars.tex agenda/$(1:.pdf=.tex)
+$(1): private TEXDIR := agenda
+$(1): $(call latex_deps,agenda)
+endef
 
-# Check for all labs .tex file to exist
-$(foreach file,$(LABS_TEX),$(if $(wildcard $(file)),,$(error Missing file $(file) for $(LABS) !)))
-
-%-labs.pdf: common/labs.sty $(VARS) $(LABS_TEX) $(LABS_PICTURES) $(OUTDIR)/last-update.tex
-	@mkdir -p $(OUTDIR)
-# We generate a .tex file with \input{} directives (instead of just
-# concatenating all files) so that when there is an error, we are
-# pointed at the right original file and the right line in that file.
-	rm -f $(OUTDIR)/$(basename $@).tex
-	echo "\input{last-update}" >> $(OUTDIR)/$(basename $@).tex
-	echo "\input{$(VARS)}" >> $(OUTDIR)/$(basename $@).tex
-	for f in $(filter %.tex,$^) ; do \
-		cp $$f $(OUTDIR)/`basename $$f` ; \
-		sed -i 's%__SESSION_NAME__%$(LABS_TRAINING)%' $(OUTDIR)/`basename $$f` ; \
-		printf "\input{%s}\n" `basename $$f .tex` >> $(OUTDIR)/$(basename $@).tex ; \
-	done
-	(cd $(OUTDIR); $(PDFLATEX_ENV) $(PDFLATEX) $(basename $@).tex)
-# The second call to pdflatex is to be sure that we have a correct table of
-# content and index
-	(cd $(OUTDIR); $(PDFLATEX_ENV) $(PDFLATEX) $(basename $@).tex > /dev/null 2>&1)
-# We use cat to overwrite the final destination file instead of mv, so
-# that evince notices that the file has changed and automatically
-# reloads it (which doesn't happen if we use mv here). This is called
-# 'Maxime's feature'.
-	cat out/$@ > $@
-else
-FORCE:
-%-labs.pdf: FORCE
-	@$(MAKE) $@ LABS=$*
-endif
+$(foreach t,$(ALL_TRAININGS),$(if $(SLIDES.$(t)),$(eval $(call slides_rule,full-$(t)-slides.pdf,$(t),$(SLIDES.$(t)),\
+	common/$(t)-vars.tex))))
+$(foreach c,$(filter-out common,$(notdir $(wildcard slides/*))),$(eval $(call slides_rule,$(c)-slides.pdf,$(call first_list,$(c),SLIDES),$(c),\
+	slides/common/single-subsection-slide-vars.tex)))
+$(foreach b,$(ALL_BOARDS),$(eval $(call labs_rule,full-$(b)-labs.pdf,$(b),$(LABS.$(b)),labs/common/labs-title.tex)))
+$(foreach l,$(filter-out common,$(notdir $(wildcard labs/*))),$(eval $(call labs_rule,$(l)-labs.pdf,$(call first_list,$(l),LABS),$(l),\
+	labs/common/single-lab-header.tex)))
+$(foreach a,$(ALL_AGENDAS),$(eval $(call agenda_rule,$(a),$(subst -online,,$(subst -fr,,$(a:-agenda.pdf=))))))
 
 #
-# Lab data archive generation
+# === Typst documents ===
 #
+# The document always starts with first-slides, which includes the file of
+# the trainer.
+#
+$(TYPST_DOCS): $(TYPST_COMMON_DEPS)
+	$(call msg,GEN,$(OUTDIR)/$(basename $@).typ)
+	$(Q)printf '#include "%s"\n' $(foreach c,first-slides $(filter-out first-slides,$(CHAPTERS)),$(wildcard slides/$(c)/$(c).typ)) \
+		> $(OUTDIR)/$(basename $@).typ
+	$(call msg,TYPST,$@)
+	$(Q)cd $(OUTDIR) && $(PDFTYPST) $(PDFTYPST_OPT) $(TRAINING_OPT)=$(TRAINING) \
+		$(TRAINER_OPT) $(SESSION_URL_OPT) $(basename $@).typ
+	$(Q)cat $(OUTDIR)/$@ > $@
 
-%-labs.tar.xz: LAB_DATA=$(patsubst %-labs.tar.xz,%,$@)
-%-labs.tar.xz: OUT_LAB_DATA=$(OUTDIR)/$(LAB_DATA)-labs
-%-labs.tar.xz:
-	rm -rf $(OUT_LAB_DATA)
-	mkdir -p $(OUT_LAB_DATA)
-	rsync --exclude=.git -a -k --delete --copy-links lab-data/$(LAB_DATA)/ $(OUT_LAB_DATA)
-	fakeroot common/process-lab-data.sh $(OUT_LAB_DATA)
-	find $(OUT_LAB_DATA) -name '*.xz' -exec unxz {} \;
-	(cd $(OUTDIR); tar Jcf $@ $(LAB_DATA)-labs)
-	mv $(OUTDIR)/$@ $@
+$(OUTDIR)/%.typ: %.typ
+	$(Q)mkdir -p $(dir $@)
+	$(Q)cp $< $@
 
 #
-# === Compilation of agendas ===
+# === LaTeX documents ===
 #
-ifdef AGENDA
-AGENDA_TEX = agenda/$(AGENDA)-agenda.tex
-AGENDA_TRAINING = $(subst -online,,$(subst -fr,,$(AGENDA)))
-AGENDA_TRAINING_VARS = common/$(AGENDA_TRAINING)-vars.tex
-AGENDA_PICTURES = $(COMMON_PICTURES) $(call PICTURES,agenda)
+# We generate $(OUTDIR)/<document>.tex with \input{} directives (instead of
+# just concatenating all files) so that when there is an error, we are
+# pointed at the right original file and the right line in that file. The
+# files are copied with __SESSION_NAME__ replaced, in a directory of their
+# own as the same file can be used by several documents built in parallel.
+#
+# The second run is for a correct table of contents and index. We use cat to
+# overwrite the final destination file instead of mv, so that evince notices
+# that the file has changed and automatically reloads it (which doesn't
+# happen if we use mv here). This is called 'Maxime's feature'.
+#
+$(LATEX_DOCS): $(LATEX_COMMON_DEPS)
+	$(call msg,GEN,$(OUTDIR)/$(basename $@).tex)
+	$(Q)rm -rf $(OUTDIR)/$(basename $@)
+	$(Q)mkdir -p $(OUTDIR)/$(basename $@)
+	$(Q)( printf '\\input{last-update}\n\\input{$(VARS)}\n' ; \
+	for f in $(TEX) ; do \
+		b=$$(basename $$f .tex) ; \
+		sed 's%__SESSION_NAME__%$(TRAINING)%' $$f > $(OUTDIR)/$(basename $@)/$$b.tex ; \
+		printf '\\input{%s}\n' $$b ; \
+	done ) > $(OUTDIR)/$(basename $@).tex
+	$(call msg,XELATEX,$@)
+	$(Q)cd $(OUTDIR) && $(PDFLATEX_ENV) $(PDFLATEX) $(PDFLATEX_OPT) ./$(basename $@).tex
+	$(Q)cd $(OUTDIR) && $(PDFLATEX_ENV) $(PDFLATEX) $(PDFLATEX_OPT) ./$(basename $@).tex > /dev/null 2>&1
+	$(Q)cat $(OUTDIR)/$@ > $@
 
-%-agenda.pdf: common/agenda_old.sty common/agenda.sty $(AGENDA_TRAINING_VARS) $(VARS) $(AGENDA_TEX) $(AGENDA_PICTURES) $(OUTDIR)/last-update.tex
-	rm -f $(OUTDIR)/$(basename $@).tex
-	echo "\input{$(AGENDA_TRAINING_VARS)}" >> $(OUTDIR)/$(basename $@).tex
-	echo "\input{$(VARS)}" >> $(OUTDIR)/$(basename $@).tex
-	echo "\input{$(filter %-agenda.tex,$^)}" >> $(OUTDIR)/$(basename $@).tex
-	(cd $(OUTDIR); $(PDFLATEX_ENV) $(PDFLATEX) $(basename $@).tex)
-	(cd $(OUTDIR); $(PDFLATEX_ENV) $(PDFLATEX) $(basename $@).tex > /dev/null 2>&1)
-	cat $(OUTDIR)/$@ > $@
-else
-FORCE:
-%-agenda.pdf: FORCE
-	@$(MAKE) $@ AGENDA=$*
-endif
+#
+# === Lab data archives ===
+#
+# Some files in lab-data/ have '%' in their name, which make cannot have as
+# prerequisites: changes to them are not noticed.
+#
+$(foreach d,$(ALL_LABS_TARBALLS:-labs.tar.xz=),$(eval \
+	$(d)-labs.tar.xz: $(shell find -L lab-data/$(d) -type f -not -name '*%*') utils/process-lab-data.sh))
 
+$(ALL_LABS_TARBALLS): %-labs.tar.xz:
+	$(call msg,TAR,$@)
+	$(Q)rm -rf $(OUTDIR)/$*-labs
+	$(Q)mkdir -p $(OUTDIR)/$*-labs
+	$(Q)rsync --exclude=.git -a -k --delete --copy-links lab-data/$*/ $(OUTDIR)/$*-labs
+	$(Q)fakeroot utils/process-lab-data.sh $(OUTDIR)/$*-labs
+	$(Q)find $(OUTDIR)/$*-labs -name '*.xz' -exec unxz {} \;
+	$(Q)(cd $(OUTDIR); tar Jcf $@ $*-labs)
+	$(Q)mv $(OUTDIR)/$@ $@
 
 #
 # === Last update file generation ===
 #
 $(OUTDIR)/last-update.tex: FORCE
-	mkdir -p $(@D)
-	t=`git log -1 --format=%ct` && printf "\def \lastupdateen{%s}\n" "`(LANG=en_EN.UTF-8 date -d @$${t} +'%B %d, %Y')`" > $@.tmp
-	t=`git log -1 --format=%ct` && printf "\def \lastupdatefr{%s}\n" "`(LANG=fr_FR.UTF-8 date -d @$${t} +'%d %B %Y')`" >> $@.tmp
-	if ! cmp $@ $@.tmp ; then mv $@.tmp $@ ; fi
+	$(Q)mkdir -p $(@D)
+	$(Q)t=`git log -1 --format=%ct` && printf "\def \lastupdateen{%s}\n" "`(LANG=en_EN.UTF-8 date -d @$${t} +'%B %d, %Y')`" > $@.tmp
+	$(Q)t=`git log -1 --format=%ct` && printf "\def \lastupdatefr{%s}\n" "`(LANG=fr_FR.UTF-8 date -d @$${t} +'%d %B %Y')`" >> $@.tmp
+	$(Q)if ! cmp -s $@ $@.tmp ; then $(call msg_sh,GEN,$@) ; mv $@.tmp $@ ; else rm $@.tmp ; fi
 
 #
 # === Picture generation ===
 #
 
-.PRECIOUS: $(OUTDIR)/%.pdf
-
 $(OUTDIR)/%.pdf: %.svg
-	@printf "%-15s%-20s->%20s\n" INKSCAPE $(notdir $^) $(notdir $@)
-	@mkdir -p $(dir $@)
-ifeq ($(V),)
-	$(INKSCAPE) -D $(INKSCAPE_PDF_OPT) $@ $< > /dev/null 2>&1
+	$(call msg,INKSCAPE,$@)
+	$(Q)mkdir -p $(dir $@)
+ifneq ($(BUILD_VERBOSE),1)
+	$(Q)$(INKSCAPE) -D $(INKSCAPE_PDF_OPT) $@ $< > /dev/null 2>&1
 else
-	$(INKSCAPE) -D $(INKSCAPE_PDF_OPT) $@ $<
+	$(Q)$(INKSCAPE) -D $(INKSCAPE_PDF_OPT) $@ $<
 endif
 
 $(OUTDIR)/%.pdf: $(OUTDIR)/%.eps
-	@printf "%-15s%-20s->%20s\n" EPSTOPDF $(notdir $^) $(notdir $@)
-	@mkdir -p $(dir $@)
-	$(EPSTOPDF) --outfile=$@ $^
-
-.PRECIOUS: $(OUTDIR)/%.eps
+	$(call msg,EPSTOPDF,$@)
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(EPSTOPDF) --outfile=$@ $^
 
 $(OUTDIR)/%.eps: %.dia
-	@printf "%-15s%-20s->%20s\n" DIA $(notdir $^) $(notdir $@)
-	@mkdir -p $(dir $@)
-	$(DIA) -e $@ -t eps $^
-
-.PRECIOUS: $(OUTDIR)/%.svg
+	$(call msg,DIA,$@)
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(call dia,-e $@ -t eps $^)
 
 $(OUTDIR)/%.svg: %.svg
 	@mkdir -p $(dir $@)
 	@cp $^ $@
 
 $(OUTDIR)/%.svg: %.dia
-	@printf "%-15s%-20s->%20s\n" DIA-SVG $(notdir $^) $(notdir $@)
-	@mkdir -p $(dir $@)
-	$(DIA) -e $@ -t svg $^
-
-.PRECIOUS: $(OUTDIR)/%.png
+	$(call msg,DIA,$@)
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(call dia,-e $@ -t svg $^)
 
 $(OUTDIR)/%.png: %.png
 	@mkdir -p $(dir $@)
 	@cp $^ $@
 
-.PRECIOUS: $(OUTDIR)/%.jpg
-
 $(OUTDIR)/%.jpg: %.jpg
-	@mkdir -p $(dir $@)
-	$(MAGICK) $^ -colorspace sRGB -resize '987x1754>' -filter Cubic -quality 65 -sampling-factor 2x2 -strip $@
+	$(call msg,MAGICK,$@)
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(MAGICK) $^ -colorspace sRGB -resize '987x1754>' -filter Cubic -quality 65 -sampling-factor 2x2 -strip $@
 
 $(OUTDIR)/%.pdf: %.pdf
-	mkdir -p $(dir $@)
+	@mkdir -p $(dir $@)
 	@cp $^ $@
 
 #
@@ -420,18 +338,14 @@ $(OUTDIR)/%.pdf: %.pdf
 #
 
 $(VARS): FORCE
-	@mkdir -p $(dir $@)
-	/bin/echo "\def \sessionurl {$(patsubst %/,%,$(SESSION_URL))}" > $@.tmp
-	/bin/echo "\def \trainer {$(TRAINER)}" >> $@.tmp
-	if ! cmp $@ $@.tmp ; then mv $@.tmp $@ ; fi
+	$(Q)mkdir -p $(dir $@)
+	$(Q)/bin/echo "\def \sessionurl {$(patsubst %/,%,$(SESSION_URL))}" > $@.tmp
+	$(Q)/bin/echo "\def \trainer {$(TRAINER)}" >> $@.tmp
+	$(Q)if ! cmp -s $@ $@.tmp ; then $(call msg_sh,GEN,$@) ; mv $@.tmp $@ ; else rm $@.tmp ; fi
 
 clean:
-	$(RM) -rf $(OUTDIR) *.pdf *-labs *.xz
-
-ALL_SLIDES        = $(foreach p,$(ALL_TRAININGS),$(if $($(call UPPERCASE,$(p)_SLIDES)),full-$(p)-slides.pdf))
-ALL_LABS          = $(patsubst common/%-labs-vars.tex,full-%-labs.pdf,$(wildcard common/*-labs-vars.tex))
-ALL_AGENDAS       = $(patsubst %.tex,%.pdf,$(filter-out %.inc.tex,$(notdir $(wildcard agenda/*.tex))))
-ALL_LABS_TARBALLS = $(patsubst %,%-labs.tar.xz,$(filter-out common,$(notdir $(wildcard lab-data/*))))
+	$(call msg,CLEAN,$(patsubst $(CURDIR)/%,%,$(OUTDIR)) *.pdf *-labs *.xz)
+	$(Q)$(RM) -rf $(OUTDIR) *.pdf *-labs *.xz
 
 all: $(ALL_SLIDES) $(ALL_LABS) $(ALL_AGENDAS) $(ALL_LABS_TARBALLS)
 
@@ -439,12 +353,7 @@ list-courses:
 	@echo $(ALL_TRAININGS)
 
 .PHONY: $(ALL_TRAININGS)
-$(ALL_TRAININGS):
-	$(MAKE) \
-		$(filter full-$@%,$(ALL_SLIDES)) \
-		$(filter full-$@%,$(ALL_LABS)) \
-		$(filter $@%,$(ALL_AGENDAS)) \
-		$(filter $@%,$(ALL_LABS_TARBALLS))
+$(foreach t,$(ALL_TRAININGS),$(eval $(t): $(filter full-$(t)-%,$(ALL_SLIDES) $(ALL_LABS)) $(filter $(t)-%,$(ALL_AGENDAS) $(ALL_LABS_TARBALLS))))
 
 HELP_FIELD_FORMAT = " %-36s %s\n"
 
@@ -473,3 +382,5 @@ help:
 	@printf $(HELP_FIELD_FORMAT) "list-courses" "List all courses"
 	@printf $(HELP_FIELD_FORMAT) "<course>" "Slides, labs, agendas and tarballs for the course"
 	@printf $(HELP_FIELD_FORMAT) "linux-kernel" "Slides, labs, agendas and tarballs for all variants of the course"
+
+.PHONY: default all clean help list-courses FORCE

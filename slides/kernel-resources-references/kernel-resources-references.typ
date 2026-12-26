@@ -89,16 +89,16 @@
   gutter: 15pt,
   [
 
-    #include "/common/elc.typ"
+    #include "/slides/common/elc.typ"
 
-    #include "/common/lpc.typ"
+    #include "/slides/common/lpc.typ"
 
   ],
   [
 
-    #align(center, [#image("/common/elc-logo.png", width: 100%)])
+    #align(center, [#image("/slides/common/elc-logo.png", width: 100%)])
     #v(1em)
-    #align(center, [#image("/common/lpc-logo.jpg", width: 90%)])
+    #align(center, [#image("/slides/common/lpc-logo.jpg", width: 90%)])
 
   ],
 )
@@ -134,7 +134,7 @@
 
     #align(center, [#image("kernel-recipes-logo.png", width: 90%)])
     #v(1em)
-    #align(center, [#image("/common/lca-logo.png", width: 90%)])
+    #align(center, [#image("/slides/common/lca-logo.png", width: 90%)])
 
   ],
 )

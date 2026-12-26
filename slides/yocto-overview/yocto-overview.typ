@@ -266,7 +266,7 @@ All official projects part of the Yocto Project are available at
 
 === Getting the Yocto reference layers (starting from Whinlatter)
 
-#align(center, [#image("../yocto-layer/yocto-core-layers.svg", height: 90%)])
+#align(center, [#image("/slides/common/yocto-core-layers.svg", height: 90%)])
 
 === Yocto core layers source tree
 

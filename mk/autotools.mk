@@ -1,4 +1,4 @@
-AUTOTOOLS_SLIDES = \
+SLIDES.autotools = \
 	first-slides \
 	about-us \
 	course-information-title \
@@ -10,7 +10,7 @@ AUTOTOOLS_SLIDES = \
 	autotools-references \
 	last-slides
 
-AUTOTOOLS_NATIVE_LABS = \
+LABS.autotools-native = \
 	setup \
 	autotools-usage \
 	autotools-basics \

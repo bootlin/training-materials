@@ -141,14 +141,14 @@ The dependency `gtk+-3.0` is searched using `pkg-config`.
 == Debugging
 <debugging>
 
-#include "/common/gdb.typ"
+#include "/slides/common/gdb.typ"
 
 == Tracing and profiling
 <tracing-and-profiling>
 
-#include "/common/strace.typ"
+#include "/slides/common/strace.typ"
 
-#include "/common/ltrace.typ"
+#include "/slides/common/ltrace.typ"
 
 === ftrace
 
@@ -302,7 +302,7 @@ The dependency `gtk+-3.0` is searched using `pkg-config`.
 == Memory debugging
 <memory-debugging>
 
-#include "/common/valgrind.typ"
+#include "/slides/common/valgrind.typ"
 
 === Debugging resources
 
