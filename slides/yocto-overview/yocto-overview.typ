@@ -11,11 +11,23 @@
 
 === About
 
-- The Yocto Project is an open source collaboration project that allows
-  to build custom embedded Linux-based systems.
+- The Yocto Project is an open source collaboration project to build
+  custom embedded Linux-based systems.
 
-- Established by the Linux Foundation in 2010 and still managed by one
-  of its fellows: Richard Purdie.
+- Its build system is based on OpenEmbedded.
+
+  - Bitbake and the recipes concept were created around 2003.
+  - OpenEmbedded Technical Steering Committee (TSC) was created in 2008.
+
+- Poky started as a fork of OpenEmbedded, maintained by OpenedHand, and its
+  core components later became openembedded-core.
+
+- The Yocto Project was launched by the Linux Foundation in 2010:
+
+  - It remains managed by one of its fellows: Richard Purdie.
+  - The Yocto Project Technical Steering Committee was created in 2019.
+
+- #link("https://docs.yoctoproject.org/dev/governance/history.html")
 
 === Yocto: principle
 

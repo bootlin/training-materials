@@ -533,7 +533,7 @@ $ ls tmp-glibc/deploy/images/stm32mp1/
     - Official website: #link("https://www.yoctoproject.org/")
 
     - Release information:
-      #link("https://wiki.yoctoproject.org/wiki/Releases")
+      #link("https://www.yoctoproject.org/development/releases/")
 
     - Official documentation: #link("https://docs.yoctoproject.org/")
 
